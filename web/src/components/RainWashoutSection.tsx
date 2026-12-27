@@ -230,8 +230,7 @@ export function RainWashoutSection({
                       rx="2"
                     >
                       <title>
-                        t+{pt.lag_hour}h: median {formatSigned(pt.median_pct_change, 1, "%")}, mean{" "}
-                        {formatSigned(pt.mean_pct_change, 1, "%")} (n={pt.event_count})
+                        {`t+${pt.lag_hour}h: median ${formatSigned(pt.median_pct_change, 1, "%")}, mean ${formatSigned(pt.mean_pct_change, 1, "%")} (n=${pt.event_count})`}
                       </title>
                     </rect>
                     <text

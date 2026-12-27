@@ -35,10 +35,6 @@ const THEME_INIT_SCRIPT = `
     var saved = localStorage.getItem('iai-theme');
     if (saved === 'dark' || saved === 'light') {
       document.documentElement.setAttribute('data-theme', saved);
-      return;
-    }
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      document.documentElement.setAttribute('data-theme', 'dark');
     }
   } catch (e) {}
 })();

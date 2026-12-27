@@ -332,8 +332,7 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
                     onClick={() => onSelectCity(city.city_id)}
                   >
                     <title>
-                      {city.city_name}: {formatNumber(city.pm25_mean_180d, 1)} ug/m3 (
-                      {band.label})
+                      {`${city.city_name}: ${formatNumber(city.pm25_mean_180d, 1)} ug/m3 (${band.label})`}
                     </title>
                   </circle>
                 </g>

@@ -1,0 +1,85 @@
+name: Daily Air & Weather ELT
+
+on:
+  schedule:
+    # 22:00 UTC = 05:00 WIB daily
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Ingestion mode (incremental uses existing data branch Bronze; backfill pulls 187d)"
+        required: false
+        default: "incremental"
+        type: choice
+        options:
+          - incremental
+          - backfill
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-elt
+  cancel-in-progress: false
+
+jobs:
+  elt:
+    name: Ingest, Transform (dbt-duckdb), Gate & Publish Orphan Data Branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python 3.12 and uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install pipeline dependencies
+        working-directory: pipeline
+        run: uv sync --locked
+
+      - name: Hydrate existing Bronze Parquet from orphan data branch (if present)
+        run: |
+          mkdir -p pipeline/data/bronze
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch --depth 1 origin data
+            git archive origin/data bronze | tar -x -C pipeline/data
+            echo "Hydrated Bronze lake from origin/data."
+          else
+            echo "No origin/data branch found yet; CLI will auto-backfill 187 days."
+          fi
+
+      - name: Run full ELT + dbt quality gates + Pydantic contract export
+        working-directory: pipeline
+        env:
+          ELT_MODE: ${{ inputs.mode || 'incremental' }}
+        run: |
+          mkdir -p /tmp/indo-air-marts
+          uv run indo-air run \
+            --mode "$ELT_MODE" \
+            --export-dir /tmp/indo-air-marts \
+            --git-sha "${{ github.sha }}"
+
+      - name: Secondary unit & contract test gate
+        working-directory: pipeline
+        run: uv run pytest -v
+
+      - name: Publish Bronze lake and Gold JSON marts to single-commit orphan data branch
+        run: |
+          rm -rf /tmp/data-publish
+          mkdir -p /tmp/data-publish/bronze /tmp/data-publish/marts
+          cp -r pipeline/data/bronze/* /tmp/data-publish/bronze/
+          cp -r /tmp/indo-air-marts/* /tmp/data-publish/marts/
+
+          cd /tmp/data-publish
+          git init -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "data: publish verified Bronze lake and Gold marts ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git push --force origin data

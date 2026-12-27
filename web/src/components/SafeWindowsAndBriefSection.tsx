@@ -48,7 +48,7 @@ export function SafeWindowsAndBriefSection({
   }, [safeWindows.city_summaries, dayType]);
 
   const cellsByCity = useMemo(() => {
-    const map = new Map<string, typeof safeWindows.hourly_matrix>();
+    const map = new Map<string, SafeWindowsPayload["hourly_matrix"]>();
     for (const cell of safeWindows.hourly_matrix) {
       if (cell.day_type !== dayType) continue;
       const list = map.get(cell.city_id) ?? [];

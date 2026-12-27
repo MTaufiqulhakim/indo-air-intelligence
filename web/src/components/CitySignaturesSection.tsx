@@ -16,11 +16,11 @@ const ARCHETYPE_COLORS: Record<SignatureArchetype, string> = {
   "Coastal Clean Baseline": "var(--data-clean)",
 };
 
-const W = 640;
-const H = 340;
+const W = 660;
+const H = 350;
 const PL = 56;
-const PR = 28;
-const PT = 22;
+const PR = 72;
+const PT = 24;
 const PB = 44;
 
 export function CitySignaturesSection({
@@ -136,52 +136,63 @@ export function CitySignaturesSection({
               Median SO2 (ug/m3)
             </text>
 
-            {cities.map((c) => {
-              if (c.no2_rush_to_midday_ratio === null || c.so2_median === null) return null;
-              const cx = xFor(c.no2_rush_to_midday_ratio);
-              const cy = yFor(c.so2_median);
-              const color = ARCHETYPE_COLORS[c.signature_archetype];
-              const isSelected = c.city_id === selectedCityId;
-              return (
-                <g key={c.city_id}>
-                  {isSelected && (
+            {(() => {
+              const placed: Array<{ x: number; y: number }> = [];
+              return cities.map((c) => {
+                if (c.no2_rush_to_midday_ratio === null || c.so2_median === null) return null;
+                const cx = xFor(c.no2_rush_to_midday_ratio);
+                const cy = yFor(c.so2_median);
+                const color = ARCHETYPE_COLORS[c.signature_archetype];
+                const isSelected = c.city_id === selectedCityId;
+                const alignEnd = cx > W - 135;
+                let labelY = cy + 3;
+                for (const prev of placed) {
+                  if (Math.abs(prev.x - cx) < 62 && Math.abs(prev.y - labelY) < 13) {
+                    labelY = labelY < cy + 12 ? prev.y + 13 : prev.y - 13;
+                  }
+                }
+                placed.push({ x: cx, y: labelY });
+
+                return (
+                  <g key={c.city_id}>
+                    {isSelected && (
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r="11"
+                        fill="none"
+                        stroke="var(--ink-primary)"
+                        strokeWidth="2"
+                      />
+                    )}
                     <circle
                       cx={cx}
                       cy={cy}
-                      r="11"
-                      fill="none"
-                      stroke="var(--ink-primary)"
-                      strokeWidth="2"
-                    />
-                  )}
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r="6.5"
-                    fill={color}
-                    stroke="var(--bg-plot)"
-                    strokeWidth="1.5"
-                    className="cursor-pointer"
-                    onClick={() => onSelectCity(c.city_id)}
-                  >
-                    <title>
-                      {c.city_name} ({c.signature_archetype}): NO2 ratio{" "}
-                      {formatNumber(c.no2_rush_to_midday_ratio, 2)}x, SO2{" "}
-                      {formatNumber(c.so2_median, 1)} ug/m3
-                    </title>
-                  </circle>
-                  <text
-                    x={cx + 8}
-                    y={cy + 3}
-                    fill="var(--ink-primary)"
-                    fontSize="10.5"
-                    fontWeight={isSelected ? "700" : "500"}
-                  >
-                    {c.city_name}
-                  </text>
-                </g>
-              );
-            })}
+                      r="6.5"
+                      fill={color}
+                      stroke="var(--bg-plot)"
+                      strokeWidth="1.5"
+                      className="cursor-pointer"
+                      onClick={() => onSelectCity(c.city_id)}
+                    >
+                      <title>
+                        {`${c.city_name} (${c.signature_archetype}): NO2 ratio ${formatNumber(c.no2_rush_to_midday_ratio, 2)}x, SO2 ${formatNumber(c.so2_median, 1)} ug/m3`}
+                      </title>
+                    </circle>
+                    <text
+                      x={alignEnd ? cx - 9 : cx + 9}
+                      y={labelY}
+                      textAnchor={alignEnd ? "end" : "start"}
+                      fill="var(--ink-primary)"
+                      fontSize="10.5"
+                      fontWeight={isSelected ? "700" : "500"}
+                    >
+                      {c.city_name}
+                    </text>
+                  </g>
+                );
+              });
+            })()}
           </svg>
         </div>
 
