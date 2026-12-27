@@ -1,0 +1,16 @@
+city_id,city_name,province,island_region,corridor_type,latitude,longitude,iana_timezone,utc_offset_hours
+jakarta,Jakarta,DKI Jakarta,Java,megacity_metro,-6.2088,106.8456,Asia/Jakarta,7
+bekasi,Bekasi,West Java,Java,industrial_corridor,-6.2383,106.9756,Asia/Jakarta,7
+tangerang,Tangerang,Banten,Java,industrial_corridor,-6.1783,106.6319,Asia/Jakarta,7
+cilegon,Cilegon,Banten,Java,industrial_corridor,-6.0025,106.0112,Asia/Jakarta,7
+karawang,Karawang,West Java,Java,industrial_corridor,-6.3227,107.3376,Asia/Jakarta,7
+bandung,Bandung,West Java,Java,megacity_metro,-6.9175,107.6191,Asia/Jakarta,7
+semarang,Semarang,Central Java,Java,regional_urban,-6.9667,110.4167,Asia/Jakarta,7
+yogyakarta,Yogyakarta,DI Yogyakarta,Java,regional_urban,-7.7956,110.3695,Asia/Jakarta,7
+surabaya,Surabaya,East Java,Java,megacity_metro,-7.2575,112.7521,Asia/Jakarta,7
+denpasar,Denpasar,Bali,Bali-Nusa,regional_urban,-8.6705,115.2126,Asia/Makassar,8
+medan,Medan,North Sumatra,Sumatra,megacity_metro,3.5952,98.6722,Asia/Jakarta,7
+palembang,Palembang,South Sumatra,Sumatra,regional_urban,-2.9761,104.7754,Asia/Jakarta,7
+makassar,Makassar,South Sulawesi,Sulawesi,regional_urban,-5.1477,119.4327,Asia/Makassar,8
+balikpapan,Balikpapan,East Kalimantan,Kalimantan,industrial_corridor,-1.2379,116.8529,Asia/Makassar,8
+manado,Manado,North Sulawesi,Sulawesi,coastal_baseline,1.4748,124.8421,Asia/Makassar,8

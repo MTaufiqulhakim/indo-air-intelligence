@@ -1,0 +1,7 @@
+indo_air_duckdb:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('INDO_AIR_DUCKDB_PATH', '../data/warehouse.duckdb') }}"
+      threads: 4

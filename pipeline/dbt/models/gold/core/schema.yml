@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: dim_city
+    description: Conformed 15-city dimension across Indonesia.
+    columns:
+      - name: city_id
+        tests:
+          - unique
+          - not_null
+      - name: corridor_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["megacity_metro", "industrial_corridor", "regional_urban", "coastal_baseline"]
+
+  - name: dim_date
+    description: Conformed local calendar dimension with Indonesia climatological season bands.
+    columns:
+      - name: date_key
+        tests:
+          - unique
+          - not_null
+      - name: date_day
+        tests:
+          - unique
+          - not_null
+      - name: season_band
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["wet_monsoon", "transition", "dry_season"]
+
+  - name: fact_hourly_air_weather
+    description: Canonical hourly air quality and weather fact table keyed by (city_id, timestamp_utc).
+    columns:
+      - name: hourly_obs_sk
+        tests:
+          - unique
+          - not_null
+      - name: city_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_city')
+                field: city_id
+      - name: local_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: timestamp_utc
+        tests:
+          - not_null
+      - name: weather_source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["era5_archive", "forecast_recent", "missing_weather"]
+      - name: day_period
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["night_trapping", "morning_rush", "midday", "evening_rush"]

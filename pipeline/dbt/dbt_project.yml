@@ -1,0 +1,29 @@
+name: "indo_air_warehouse"
+version: "1.0.0"
+config-version: 2
+
+profile: "indo_air_duckdb"
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  indo_air_warehouse:
+    +schema: seeds
+    +quote_columns: false
+
+models:
+  indo_air_warehouse:
+    silver:
+      +schema: silver
+      +materialized: view
+    gold:
+      +schema: gold
+      +materialized: table

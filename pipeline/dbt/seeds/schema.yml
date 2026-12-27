@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: dim_city_seed
+    description: Static 15-city registry across WIB and WITA Indonesian urban and industrial corridors.
+    columns:
+      - name: city_id
+        tests:
+          - unique
+          - not_null
+      - name: corridor_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["megacity_metro", "industrial_corridor", "regional_urban", "coastal_baseline"]
+      - name: utc_offset_hours
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [7, 8]

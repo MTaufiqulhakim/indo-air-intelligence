@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: stg_air_quality
+    description: Deduplicated hourly CAMS air quality readings in canonical UTC.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+      - name: timestamp_utc
+        tests:
+          - not_null
+
+  - name: stg_weather_stitched
+    description: Stitched hourly meteorology prioritizing ERA5 reanalysis over recent Forecast actuals.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+      - name: timestamp_utc
+        tests:
+          - not_null
+      - name: weather_source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["era5_archive", "forecast_recent"]
+
+  - name: int_hourly_air_weather
+    description: Joined hourly air quality and meteorology enriched with per-city local wall-clock time.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+      - name: timestamp_utc
+        tests:
+          - not_null
+      - name: local_date
+        tests:
+          - not_null
+      - name: local_hour
+        tests:
+          - not_null
+      - name: day_period
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["night_trapping", "morning_rush", "midday", "evening_rush"]
