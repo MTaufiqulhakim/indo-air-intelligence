@@ -1,0 +1,28 @@
+# Superpowers local scratch
+.superpowers/
+
+# Python / uv / dbt / DuckDB
+pipeline/.venv/
+pipeline/data/
+pipeline/dbt/target/
+pipeline/dbt/logs/
+pipeline/dbt/dbt_packages/
+*.duckdb
+*.duckdb.wal
+*.tmp.parquet
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node / Next.js
+web/node_modules/
+web/.next/
+web/out/
+web/coverage/
+
+# Environment & OS
+.env
+.env.*
+.DS_Store
+Thumbs.db
