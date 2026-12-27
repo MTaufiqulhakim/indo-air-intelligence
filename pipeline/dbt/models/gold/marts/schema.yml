@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: mart_diurnal_profiles
+    description: 24-hour local-time diurnal pollution and meteorology profile per city plus national rollup.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+      - name: local_hour
+        tests:
+          - not_null
+
+  - name: mart_night_trapping
+    description: Night-time (22:00-05:59) vs daytime PM2.5 trapping ratios and wind/humidity correlations.
+    columns:
+      - name: city_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_city')
+                field: city_id
+
+  - name: mart_rain_washout
+    description: Event-study PM2.5 washout percentages 1-6 hours after dry-preceded rain onset by intensity tier.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+      - name: intensity_tier
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["light", "moderate", "heavy"]
+      - name: lag_hour
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6]
+
+  - name: mart_city_signatures
+    description: Transport vs industrial emission signature metrics and transparent SQL archetype segmentation.
+    columns:
+      - name: city_id
+        tests:
+          - unique
+          - not_null
+      - name: signature_archetype
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "Coastal Clean Baseline"
+                  - "Industrial-Persistent"
+                  - "Transport-Dominated"
+                  - "Mixed Urban-Industrial"
+
+  - name: mart_safe_outdoor_windows
+    description: City-by-hour PM2.5 matrix across all/weekday/weekend slices plus best 3-hour daytime outdoor window.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+      - name: day_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["all", "weekday", "weekend"]
+      - name: local_hour
+        tests:
+          - not_null
+
+  - name: mart_daily_city_trends
+    description: Daily 180-day air quality and precipitation series per city with 7-day rolling PM2.5.
+    columns:
+      - name: city_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_city')
+                field: city_id
+      - name: local_date
+        tests:
+          - not_null
+
+  - name: mart_city_overview
+    description: Executive city comparison ledger joining 180d averages, WoW/MoM deltas, WHO streaks, and analytical summaries.
+    columns:
+      - name: city_id
+        tests:
+          - unique
+          - not_null
+      - name: pm25_mean_180d
+        tests:
+          - not_null
+      - name: longest_who_exceedance_streak_days
+        tests:
+          - not_null

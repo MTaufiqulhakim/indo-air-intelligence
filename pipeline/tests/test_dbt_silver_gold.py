@@ -134,7 +134,17 @@ def test_dbt_silver_stitching_and_gold_star_schema(tmp_path: Path) -> None:
     upsert_bronze_records(bronze_dir, "weather_forecast", fc_rows)
 
     res = _run_dbt(
-        ["build", "--select", "dim_city_seed", "silver", "gold.core"],
+        [
+            "build",
+            "--select",
+            "dim_city_seed",
+            "silver",
+            "gold.core",
+            "--exclude",
+            "gold.marts",
+            "tag:live_freshness",
+            "assert_city_completeness_and_rowcount",
+        ],
         bronze_dir=bronze_dir,
         duckdb_path=duckdb_path,
     )
