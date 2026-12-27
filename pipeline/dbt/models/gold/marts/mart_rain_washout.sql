@@ -1,4 +1,14 @@
-with sequenced as (
+with facts as (
+    select
+        city_id,
+        timestamp_utc,
+        is_in_active_180d_window,
+        pm2_5,
+        precipitation
+    from {{ ref('fact_hourly_air_weather') }}
+),
+
+sequenced as (
     select
         city_id,
         timestamp_utc,
@@ -14,20 +24,9 @@ with sequenced as (
         lag(pm2_5, 1) over (partition by city_id order by timestamp_utc) as pm_m1,
         lag(pm2_5, 2) over (partition by city_id order by timestamp_utc) as pm_m2,
         lag(pm2_5, 3) over (partition by city_id order by timestamp_utc) as pm_m3,
-        lead(precipitation, 1) over (partition by city_id order by timestamp_utc) as p_p1,
         lead(timestamp_utc, 1) over (partition by city_id order by timestamp_utc) as ts_p1,
-        lead(timestamp_utc, 2) over (partition by city_id order by timestamp_utc) as ts_p2,
-        lead(timestamp_utc, 3) over (partition by city_id order by timestamp_utc) as ts_p3,
-        lead(timestamp_utc, 4) over (partition by city_id order by timestamp_utc) as ts_p4,
-        lead(timestamp_utc, 5) over (partition by city_id order by timestamp_utc) as ts_p5,
-        lead(timestamp_utc, 6) over (partition by city_id order by timestamp_utc) as ts_p6,
-        lead(pm2_5, 1) over (partition by city_id order by timestamp_utc) as pm_p1,
-        lead(pm2_5, 2) over (partition by city_id order by timestamp_utc) as pm_p2,
-        lead(pm2_5, 3) over (partition by city_id order by timestamp_utc) as pm_p3,
-        lead(pm2_5, 4) over (partition by city_id order by timestamp_utc) as pm_p4,
-        lead(pm2_5, 5) over (partition by city_id order by timestamp_utc) as pm_p5,
-        lead(pm2_5, 6) over (partition by city_id order by timestamp_utc) as pm_p6
-    from {{ ref('fact_hourly_air_weather') }}
+        lead(precipitation, 1) over (partition by city_id order by timestamp_utc) as p_p1
+    from facts
 ),
 
 onsets as (
@@ -35,8 +34,22 @@ onsets as (
         city_id,
         timestamp_utc as onset_utc,
         case
-            when greatest(precipitation, coalesce(p_p1, 0.0)) >= 7.5 then 'heavy'
-            when greatest(precipitation, coalesce(p_p1, 0.0)) >= 2.5 then 'moderate'
+            when greatest(
+                precipitation,
+                case
+                    when ts_p1 = timestamp_utc + interval '1 hour'
+                        then coalesce(p_p1, 0.0)
+                    else 0.0
+                end
+            ) >= 7.5 then 'heavy'
+            when greatest(
+                precipitation,
+                case
+                    when ts_p1 = timestamp_utc + interval '1 hour'
+                        then coalesce(p_p1, 0.0)
+                    else 0.0
+                end
+            ) >= 2.5 then 'moderate'
             else 'light'
         end as intensity_tier,
         (
@@ -46,13 +59,7 @@ onsets as (
             + (case when pm_m2 is not null then 1 else 0 end)
             + (case when pm_m3 is not null then 1 else 0 end),
             0
-        ) as baseline_pm25,
-        case when ts_p1 = timestamp_utc + interval '1 hour' then pm_p1 end as post_pm_1,
-        case when ts_p2 = timestamp_utc + interval '2 hours' then pm_p2 end as post_pm_2,
-        case when ts_p3 = timestamp_utc + interval '3 hours' then pm_p3 end as post_pm_3,
-        case when ts_p4 = timestamp_utc + interval '4 hours' then pm_p4 end as post_pm_4,
-        case when ts_p5 = timestamp_utc + interval '5 hours' then pm_p5 end as post_pm_5,
-        case when ts_p6 = timestamp_utc + interval '6 hours' then pm_p6 end as post_pm_6
+        ) as baseline_pm25
     from sequenced
     where is_in_active_180d_window
         and precipitation >= 0.5
@@ -69,30 +76,25 @@ onsets as (
         ) >= 2
 ),
 
-unpivoted as (
-    select city_id, intensity_tier, 1 as lag_hour, baseline_pm25, post_pm_1 as post_pm25 from onsets
-    union all
-    select city_id, intensity_tier, 2 as lag_hour, baseline_pm25, post_pm_2 as post_pm25 from onsets
-    union all
-    select city_id, intensity_tier, 3 as lag_hour, baseline_pm25, post_pm_3 as post_pm25 from onsets
-    union all
-    select city_id, intensity_tier, 4 as lag_hour, baseline_pm25, post_pm_4 as post_pm25 from onsets
-    union all
-    select city_id, intensity_tier, 5 as lag_hour, baseline_pm25, post_pm_5 as post_pm25 from onsets
-    union all
-    select city_id, intensity_tier, 6 as lag_hour, baseline_pm25, post_pm_6 as post_pm25 from onsets
+lags as (
+    select unnest([1, 2, 3, 4, 5, 6]) as lag_hour
 ),
 
 valid_lags as (
     select
-        city_id,
-        intensity_tier,
-        lag_hour,
-        baseline_pm25,
-        post_pm25,
-        ((post_pm25 - baseline_pm25) / nullif(baseline_pm25, 0.0)) * 100.0 as pct_change
-    from unpivoted
-    where baseline_pm25 > 0 and post_pm25 is not null
+        o.city_id,
+        o.intensity_tier,
+        l.lag_hour,
+        o.baseline_pm25,
+        f.pm2_5 as post_pm25,
+        ((f.pm2_5 - o.baseline_pm25) / nullif(o.baseline_pm25, 0.0)) * 100.0 as pct_change
+    from onsets o
+    cross join lags l
+    inner join facts f
+        on f.city_id = o.city_id
+       and f.timestamp_utc = o.onset_utc + (l.lag_hour * interval '1 hour')
+    where o.baseline_pm25 > 0
+      and f.pm2_5 is not null
 ),
 
 per_city as (

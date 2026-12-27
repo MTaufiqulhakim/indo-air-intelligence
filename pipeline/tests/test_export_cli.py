@@ -102,3 +102,18 @@ def test_publish_gold_marts_and_brief_validates_all_8_contracts(tmp_path: Path) 
         safe_windows=validated["safe_windows.json"],
     )
     assert rebuilt.lead_headline == brief.lead_headline
+
+
+def test_brief_builder_reports_tied_so2_leaders_and_shared_cams_caveat() -> None:
+    live_dir = Path(__file__).resolve().parents[2] / "web" / "public" / "data"
+    validated = validate_exported_dir(live_dir)
+    brief = build_executive_brief(
+        overview=validated["overview.json"],
+        night_trapping=validated["night_trapping.json"],
+        rain_washout=validated["rain_washout.json"],
+        city_signatures=validated["city_signatures.json"],
+        safe_windows=validated["safe_windows.json"],
+    )
+    policy_rec = brief.recommendations[2]
+    assert "Bekasi" in policy_rec.evidence and "Jakarta" in policy_rec.evidence
+    assert any("Bekasi" in c and "Jakarta" in c for c in brief.caveats)

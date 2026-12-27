@@ -128,10 +128,10 @@
   "era5_coverage_pct": 97.3,
   "fact_row_count": 67605,
   "forecast_coverage_pct": 2.7,
-  "git_sha": "4f5c6b0",
-  "last_run_utc": "2026-12-27T19:56:12Z",
+  "git_sha": "02a4dfe",
+  "last_run_utc": "2026-12-27T20:21:11Z",
   "overall_completeness_pct": 100.0,
-  "pipeline_mode": "incremental",
+  "pipeline_mode": "export",
   "window_end_date": "2026-12-28",
   "window_start_date": "2026-07-02"
 }

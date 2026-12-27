@@ -65,7 +65,7 @@ export function CityLedgerAndDrilldown({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex flex-wrap items-center gap-2 md:hidden">
           <label htmlFor="mobile-ledger-sort" className="text-xs font-medium text-[var(--ink-secondary)]">
             Sort by
           </label>
@@ -81,6 +81,15 @@ export function CityLedgerAndDrilldown({
             <option value="night_to_day_ratio">Night/Day Ratio</option>
             <option value="pm25_wow_delta_pct">7d Delta</option>
           </select>
+          <button
+            type="button"
+            aria-label="Toggle mobile sort direction"
+            aria-pressed={sortDir === "asc"}
+            onClick={() => setSortDir((prev) => (prev === "desc" ? "asc" : "desc"))}
+            className="control-outline font-telemetry min-h-[44px] min-w-[44px] rounded-sm px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
+          >
+            {sortDir === "desc" ? "High ↓" : "Low ↑"}
+          </button>
         </div>
       </div>
 
@@ -278,15 +287,19 @@ export function CityLedgerAndDrilldown({
                   <span className="block text-[11px] text-[var(--ink-secondary)]">{band.label}</span>
                 </div>
               </div>
-              <div className="font-telemetry mt-2.5 grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--ink-secondary)]">
+              <div className="font-telemetry mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--ink-secondary)]">
                 <span>WHO: {formatNumber(city.who_daily_exceedance_pct, 0)}%</span>
+                <span>Streak: {city.longest_who_exceedance_streak_days}d</span>
                 <span>
                   Night:{" "}
                   {city.night_to_day_ratio !== null
                     ? `${formatNumber(city.night_to_day_ratio, 2)}x`
                     : "N/A"}
                 </span>
-                <span>Safe: {city.best_outdoor_window_label ?? "N/A"}</span>
+                <span>7d: {formatSigned(city.pm25_wow_delta_pct, 1, "%")}</span>
+                <span className="col-span-2">
+                  Safe: {city.best_outdoor_window_label ?? "N/A"}
+                </span>
               </div>
             </button>
           );

@@ -35,6 +35,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 function validateBundleParts(parts: Record<ArtifactName, unknown>): boolean {
   const overview = parts["overview.json"];
   const nt = parts["night_trapping.json"];
@@ -45,30 +49,62 @@ function validateBundleParts(parts: Record<ArtifactName, unknown>): boolean {
   const brief = parts["executive_brief.json"];
   const status = parts["pipeline_status.json"];
 
-  return (
-    isObject(overview) &&
-    Array.isArray(overview.cities) &&
-    overview.cities.length > 0 &&
-    isObject(overview.national_summary) &&
-    isObject(nt) &&
-    Array.isArray(nt.cities) &&
-    Array.isArray(nt.diurnal_profiles) &&
-    isObject(rw) &&
-    Array.isArray(rw.events) &&
-    isObject(sig) &&
-    Array.isArray(sig.cities) &&
-    isObject(sw) &&
-    Array.isArray(sw.city_summaries) &&
-    Array.isArray(sw.hourly_matrix) &&
-    isObject(dt) &&
-    isObject(dt.series_by_city) &&
-    isObject(brief) &&
-    typeof brief.lead_headline === "string" &&
-    Array.isArray(brief.recommendations) &&
-    isObject(status) &&
-    typeof status.last_run_utc === "string" &&
-    Array.isArray(status.city_completeness)
+  if (
+    !isObject(overview) ||
+    !Array.isArray(overview.cities) ||
+    overview.cities.length === 0 ||
+    !isObject(overview.national_summary) ||
+    !isObject(nt) ||
+    !Array.isArray(nt.cities) ||
+    !Array.isArray(nt.diurnal_profiles) ||
+    !isObject(rw) ||
+    !Array.isArray(rw.events) ||
+    !isObject(sig) ||
+    !Array.isArray(sig.cities) ||
+    !isObject(sw) ||
+    !Array.isArray(sw.city_summaries) ||
+    !Array.isArray(sw.hourly_matrix) ||
+    !isObject(dt) ||
+    !isObject(dt.series_by_city) ||
+    !isObject(brief) ||
+    typeof brief.lead_headline !== "string" ||
+    !Array.isArray(brief.recommendations) ||
+    !isObject(status) ||
+    typeof status.last_run_utc !== "string" ||
+    !Array.isArray(status.city_completeness)
+  ) {
+    return false;
+  }
+
+  const citiesValid = overview.cities.every(
+    (c) =>
+      isObject(c) &&
+      typeof c.city_id === "string" &&
+      typeof c.city_name === "string" &&
+      isFiniteNumber(c.pm25_mean_180d) &&
+      isFiniteNumber(c.latitude) &&
+      isFiniteNumber(c.longitude),
   );
+  const ntValid = nt.cities.every(
+    (c) =>
+      isObject(c) &&
+      typeof c.city_id === "string" &&
+      isFiniteNumber(c.night_pm25_mean) &&
+      isFiniteNumber(c.daytime_pm25_mean),
+  );
+  const sigValid = sig.cities.every(
+    (c) =>
+      isObject(c) &&
+      typeof c.city_id === "string" &&
+      typeof c.signature_archetype === "string" &&
+      isFiniteNumber(c.pm25_mean_180d),
+  );
+  const statusValid =
+    isFiniteNumber(status.dbt_tests_passed) &&
+    isFiniteNumber(status.dbt_tests_total) &&
+    isFiniteNumber(status.active_fact_row_count);
+
+  return citiesValid && ntValid && sigValid && statusValid;
 }
 
 async function readLocalBundle(localDir: string): Promise<Record<ArtifactName, unknown>> {
@@ -89,6 +125,7 @@ async function fetchRemoteBundle(
   const entries = await Promise.all(
     REQUIRED_FILES.map(async (filename) => {
       const response = await fetcher(`${cleanBase}/${filename}`, {
+        signal: AbortSignal.timeout(8000),
         next: { revalidate: 3600 },
       } as RequestInit);
       if (!response.ok) {

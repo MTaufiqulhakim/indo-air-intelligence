@@ -56,7 +56,14 @@ export function RainWashoutSection({
       ? "All 15 Cities (National Rollup)"
       : (cities.find((c) => c.city_id === cityScope)?.city_name ?? cityScope);
 
-  const sampleCount = points[0]?.event_count ?? 0;
+  const minSampleCount =
+    points.length > 0 ? Math.min(...points.map((p) => p.event_count)) : 0;
+  const maxSampleCount =
+    points.length > 0 ? Math.max(...points.map((p) => p.event_count)) : 0;
+  const sampleLabel =
+    minSampleCount === maxSampleCount
+      ? `n = ${minSampleCount}`
+      : `n = ${minSampleCount} to ${maxSampleCount}`;
   const isLowSample = points.some((p) => p.is_low_sample);
 
   return (
@@ -129,7 +136,7 @@ export function RainWashoutSection({
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-telemetry text-[var(--ink-secondary)]">
-              Qualifying events: n = {sampleCount}
+              Qualifying events: {sampleLabel}
             </span>
             {points.length > 0 && isLowSample && (
               <span
@@ -139,7 +146,7 @@ export function RainWashoutSection({
                   color: "var(--data-elevated)",
                 }}
               >
-                n = {sampleCount} events, low sample (&lt;5)
+                min n = {minSampleCount} events, low sample (&lt;5)
               </span>
             )}
           </div>

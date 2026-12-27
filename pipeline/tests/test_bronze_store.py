@@ -43,7 +43,6 @@ def test_upsert_creates_monthly_parquet_partitions_and_is_idempotent(tmp_path: P
 
     assert first == {"2026-06": 1, "2026-07": 1}
     assert second == {"2026-06": 1, "2026-07": 1}
-    assert has_bronze_data(tmp_path)
     assert (tmp_path / "air_quality" / "2026-06.parquet").exists()
     assert (tmp_path / "air_quality" / "2026-07.parquet").exists()
 
@@ -91,3 +90,34 @@ def test_prune_bronze_retention_removes_expired_rows_and_empty_files(tmp_path: P
     assert not (tmp_path / "air_quality" / "2026-01.parquet").exists()
     table = pq.read_table(tmp_path / "air_quality" / "2026-07.parquet")
     assert table.num_rows == 1
+
+
+def test_has_bronze_data_requires_all_three_datasets(tmp_path: Path) -> None:
+    ts = datetime(2026, 7, 5, 12, 0, tzinfo=UTC)
+    ing = datetime(2026, 7, 5, 13, 0, tzinfo=UTC)
+    upsert_bronze_records(tmp_path, "air_quality", [_aq_row("jakarta", ts, ing, 25.0)])
+    # Only air_quality present -> weather_era5 & weather_forecast still missing
+    assert not has_bronze_data(tmp_path)
+
+    weather_row = {
+        "city_id": "jakarta",
+        "timestamp_utc": ts,
+        "_ingested_at_utc": ing,
+        "_source_api": "open_meteo_era5",
+        "temperature_2m": 28.0,
+        "relative_humidity_2m": 75.0,
+        "precipitation": 0.0,
+        "wind_speed_10m": 6.0,
+        "wind_direction_10m": 120.0,
+        "surface_pressure": 1010.0,
+        "shortwave_radiation": 300.0,
+    }
+    upsert_bronze_records(tmp_path, "weather_era5", [weather_row])
+    assert not has_bronze_data(tmp_path)
+
+    upsert_bronze_records(
+        tmp_path,
+        "weather_forecast",
+        [{**weather_row, "_source_api": "open_meteo_forecast"}],
+    )
+    assert has_bronze_data(tmp_path)

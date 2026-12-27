@@ -43,7 +43,7 @@ All figures below come directly from the verified Gold marts (`64,474` active ho
 
 ### 1. Night-time Trapping Effect (22:00 to 06:00 local time vs daytime)
 Overnight PM2.5 exceeds daytime averages in **11 of 15 tracked Indonesian cities** as nocturnal wind speeds fall and relative humidity rises:
-- **Karawang:** `134.4 ug/m3` overnight vs `67.0 ug/m3` daytime (`+67.4 ug/m3`, **2.01x ratio**; Pearson `r(PM2.5, wind) = -0.535`, `r(PM2.5, humidity) = +0.527`).
+- **Karawang:** `134.4 ug/m3` overnight vs `67.0 ug/m3` daytime (`+67.4 ug/m3`, **2.00x ratio**; Pearson `r(PM2.5, wind) = -0.535`, `r(PM2.5, humidity) = +0.527`).
 - **Bandung:** `112.7 ug/m3` overnight vs `65.5 ug/m3` daytime (`+47.2 ug/m3`, **1.72x ratio**; `r(wind) = -0.308`, `r(humidity) = +0.454`).
 - **Bekasi:** `115.1 ug/m3` overnight vs `69.4 ug/m3` daytime (`+45.7 ug/m3`, **1.66x ratio**; `r(wind) = -0.474`, `r(humidity) = +0.469`).
 
@@ -64,7 +64,7 @@ Transparent cohort SQL segmentation separates commuter traffic peaks (`NO2` rush
 Across the 15-city cohort, **12 of 15 cities** breach the WHO 24-hour guideline (`15 ug/m3`) on at least half of observed days:
 - **Highest chronic load:** Karawang (`89.5 ug/m3`, `100%` of days above WHO, `180-day` unbroken streak), Bekasi & Jakarta (`84.6 ug/m3`, `100%`, `180-day` streak), Bandung (`81.3 ug/m3`, `100%`, `180-day` streak), and Cilegon (`60.5 ug/m3`, `96.7%`, `172-day` streak).
 - **Cleanest corridors:** Denpasar (`13.2 ug/m3`, `28.9%` breach days, `5-day` max streak), Manado (`14.9 ug/m3`, `30.6%`), and Balikpapan (`15.0 ug/m3`, `28.9%`).
-- **Actionable safe-window shift:** In Java's high-trapping basins, afternoon mixed-boundary windows (`14:00-17:00` in Karawang at `37.3 ug/m3`, `11:00-14:00` in Jakarta/Bekasi/Bandung) are 2x to 3.6x cleaner than pre-dawn hours, overturning the assumption that early morning is always cleanest for outdoor exercise.
+- **Actionable safe-window shift:** In Java's high-trapping basins, afternoon mixed-boundary windows (`14:00-17:00` in Karawang at `37.3 ug/m3`, `11:00-14:00` in Jakarta/Bekasi/Bandung) are 2.3x to 4.1x cleaner than peak overnight/pre-dawn hours (e.g., Karawang averages `152.0 ug/m3` across `04:00-07:00` vs `37.3 ug/m3` across `14:00-17:00`), overturning the assumption that early morning is always cleanest for outdoor exercise.
 
 ---
 

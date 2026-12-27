@@ -135,6 +135,9 @@ def prune_bronze_retention(
 
 
 def has_bronze_data(bronze_root: Path) -> bool:
-    """Return True if at least one Bronze air_quality Parquet partition exists."""
-    aq_dir = bronze_root / "air_quality"
-    return aq_dir.exists() and any(aq_dir.glob("*.parquet"))
+    """Return True only when all 3 Bronze datasets have at least one Parquet partition."""
+    for dataset in ("air_quality", "weather_era5", "weather_forecast"):
+        ds_dir = bronze_root / dataset
+        if not ds_dir.exists() or not any(ds_dir.glob("*.parquet")):
+            return False
+    return True

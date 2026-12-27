@@ -82,7 +82,14 @@ export function PipelineDrawer({
             <dt className="text-xs text-[var(--ink-secondary)]">dbt quality gates</dt>
             <dd
               className="font-telemetry mt-1 text-sm font-semibold"
-              style={{ color: "var(--data-clean)" }}
+              style={{
+                color:
+                  pipelineStatus.dbt_tests_total === 0
+                    ? "var(--data-elevated)"
+                    : pipelineStatus.dbt_tests_passed === pipelineStatus.dbt_tests_total
+                      ? "var(--data-clean)"
+                      : "var(--data-severe)",
+              }}
             >
               {pipelineStatus.dbt_tests_passed} / {pipelineStatus.dbt_tests_total} tests passed
             </dd>

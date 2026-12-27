@@ -56,10 +56,19 @@ def build_executive_brief(
     transport_cities = [
         c for c in city_signatures.cities if c.signature_archetype == "Transport-Dominated"
     ]
-    top_so2_city = max(
-        city_signatures.cities,
-        key=lambda c: c.so2_median if c.so2_median is not None else -1.0,
+    max_so2_val = max(
+        (c.so2_median for c in city_signatures.cities if c.so2_median is not None),
+        default=None,
     )
+    top_so2_cities = [
+        c for c in city_signatures.cities if max_so2_val is not None and c.so2_median == max_so2_val
+    ]
+    top_so2_label = (
+        " and ".join(c.city_name for c in top_so2_cities)
+        if top_so2_cities
+        else city_signatures.cities[0].city_name
+    )
+    so2_verb = "tie for" if len(top_so2_cities) > 1 else "records"
 
     all_day_summaries = [s for s in safe_windows.city_summaries if s.day_type == "all"]
     worst_city_safe = next((s for s in all_day_summaries if s.city_id == worst.city_id), None)
@@ -166,9 +175,7 @@ def build_executive_brief(
 
     ind_names = ", ".join(c.city_name for c in industrial_cities[:3])
     trn_names = ", ".join(c.city_name for c in transport_cities[:3])
-    so2_val = (
-        f"{top_so2_city.so2_median:.1f} ug/m3" if top_so2_city.so2_median is not None else "NA"
-    )
+    so2_val = f"{max_so2_val:.1f} ug/m3" if max_so2_val is not None else "NA"
     if ind_names and trn_names:
         policy_action = (
             "Split abatement policy by emission signature instead of applying uniform traffic "
@@ -184,7 +191,7 @@ def build_executive_brief(
     else:
         policy_action = (
             f"Target rush-hour vehicle emission controls in peak-NO2 metros and enforce sulfur "
-            f"monitoring around high-SO2 corridors led by {top_so2_city.city_name}."
+            f"monitoring around high-SO2 corridors led by {top_so2_label}."
         )
 
     policy_rec = PolicyRecommendation(
@@ -193,16 +200,33 @@ def build_executive_brief(
         action=policy_action,
         evidence=(
             f"Signature segmentation identifies {len(industrial_cities)} Industrial-Persistent and "
-            f"{len(transport_cities)} Transport-Dominated cities; {top_so2_city.city_name} records "
+            f"{len(transport_cities)} Transport-Dominated cities; {top_so2_label} {so2_verb} "
             f"the highest median SO2 at {so2_val}."
         ),
+    )
+
+    shared_grid_pairs: list[str] = []
+    seen_pairs: set[tuple[str, str]] = set()
+    for i, c1 in enumerate(city_signatures.cities):
+        for c2 in city_signatures.cities[i + 1 :]:
+            if c1.pm25_mean_180d == c2.pm25_mean_180d and c1.so2_median == c2.so2_median:
+                pair = tuple(sorted((c1.city_name, c2.city_name)))
+                if pair not in seen_pairs:
+                    seen_pairs.add(pair)
+                    shared_grid_pairs.append(f"{pair[0]} and {pair[1]}")
+
+    shared_note = (
+        f" Closely adjacent corridors ({', '.join(shared_grid_pairs)}) resolve to the same "
+        f"CAMS grid cell and therefore share identical modeled pollutant curves."
+        if shared_grid_pairs
+        else ""
     )
 
     caveats = [
         (
             "Air quality readings come from the Open-Meteo CAMS global atmospheric composition "
             "model (~40 km grid resolution). Values represent urban-corridor background levels "
-            "rather than single roadside micro-sensors."
+            f"rather than single roadside micro-sensors.{shared_note}"
         ),
         (
             "ECMWF ERA5 reanalysis weather carries an operational publication lag of roughly 5 days"

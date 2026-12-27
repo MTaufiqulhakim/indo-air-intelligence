@@ -71,4 +71,34 @@ describe("loadDashboardBundle", () => {
     expect(bundle.pipelineStatus.city_count).toBe(15);
     expect(JSON.stringify(bundle.executiveBrief)).not.toContain("—");
   });
+
+  it("falls back when remote cities array contains malformed element fields and passes AbortSignal", async () => {
+    let sawSignal = false;
+    const driftedFetch: typeof fetch = async (input, init) => {
+      if (init?.signal) sawSignal = true;
+      const url = String(input);
+      const filename = url.split("/").pop() ?? "";
+      const payload = readLocalJson(filename) as Record<string, unknown>;
+      if (filename === "overview.json") {
+        return new Response(
+          JSON.stringify({ ...payload, cities: [{ city_id: "broken" }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+
+    const bundle = await loadDashboardBundle({
+      baseUrl: "https://raw.githubusercontent.com/example/repo/data/marts",
+      fetcher: driftedFetch,
+      localDir: LOCAL_DATA_DIR,
+    });
+
+    expect(sawSignal).toBe(true);
+    expect(bundle.servingMeta.mode).toBe("bundled_snapshot");
+    expect(bundle.overview.cities).toHaveLength(15);
+  });
 });

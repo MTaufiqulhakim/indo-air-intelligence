@@ -55,5 +55,12 @@ describe("Sections 1 & 2: LeadDispatch, Map, City Ledger, and Timeline", () => {
 
     // Verify SVG chart has no NaN coordinates
     expect(container.innerHTML).not.toContain("NaN");
+
+    // Mobile ledger displays streak & 7d delta and provides sort-direction toggle
+    expect(screen.getAllByText(/Streak:/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/7d:/i).length).toBeGreaterThan(0);
+    const dirBtn = screen.getByRole("button", { name: /Toggle mobile sort direction/i });
+    fireEvent.click(dirBtn);
+    expect(dirBtn).toHaveAttribute("aria-pressed", "true");
   });
 });

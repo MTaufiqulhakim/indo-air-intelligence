@@ -233,3 +233,124 @@ def test_physical_bounds_quality_gate_fails_on_impossible_humidity(tmp_path: Pat
         duckdb_path=duckdb_path,
     )
     assert test_res.returncode != 0
+
+
+def test_completeness_gate_fails_on_null_pm25_majority(tmp_path: Path) -> None:
+    bronze_dir = tmp_path / "bronze"
+    duckdb_path = tmp_path / "warehouse.duckdb"
+    _seed_synthetic_15_city_bronze(bronze_dir, days=4)
+
+    # Overwrite 20% of Jakarta hours with NULL pm2_5 -> must fail >= 90% completeness gate
+    start_utc = datetime(2026, 6, 1, 0, 0, tzinfo=UTC)
+    ing_ts = datetime(2026, 6, 13, 0, 0, tzinfo=UTC)
+    null_rows = [
+        {
+            "city_id": "jakarta",
+            "timestamp_utc": start_utc + timedelta(hours=h),
+            "_ingested_at_utc": ing_ts,
+            "_source_api": "open_meteo_air_quality",
+            "pm2_5": None,
+            "pm10": 40.0,
+            "nitrogen_dioxide": 15.0,
+            "sulphur_dioxide": 6.0,
+            "ozone": 30.0,
+            "carbon_monoxide": 350.0,
+            "us_aqi": 70.0,
+        }
+        for h in range(24)
+    ]
+    upsert_bronze_records(bronze_dir, "air_quality", null_rows)
+
+    assert _run_dbt(["seed"], bronze_dir=bronze_dir, duckdb_path=duckdb_path).returncode == 0
+    assert (
+        _run_dbt(
+            ["run", "--select", "silver", "gold.core"],
+            bronze_dir=bronze_dir,
+            duckdb_path=duckdb_path,
+        ).returncode
+        == 0
+    )
+    test_res = _run_dbt(
+        ["test", "--select", "assert_city_completeness_and_rowcount"],
+        bronze_dir=bronze_dir,
+        duckdb_path=duckdb_path,
+    )
+    assert test_res.returncode != 0
+
+
+def test_rain_washout_ignores_non_adjacent_next_hour_for_intensity_tier(tmp_path: Path) -> None:
+    bronze_dir = tmp_path / "bronze"
+    duckdb_path = tmp_path / "warehouse.duckdb"
+    _seed_synthetic_15_city_bronze(bronze_dir, days=5)
+
+    # Inject a light rain onset (1.0 mm/h) at h=30 for Makassar, remove h=31,
+    # and inject heavy rain (12.0 mm/h) at h=32 -> must NOT be classified as heavy
+    start_utc = datetime(2026, 6, 1, 0, 0, tzinfo=UTC)
+    ing_ts = datetime(2026, 6, 13, 0, 0, tzinfo=UTC)
+    import pyarrow.parquet as pq
+
+    part_path = bronze_dir / "air_quality" / "2026-06.parquet"
+    aq_rows = [
+        r
+        for r in pq.read_table(part_path).to_pylist()
+        if not (
+            r["city_id"] == "makassar" and r["timestamp_utc"] == start_utc + timedelta(hours=31)
+        )
+    ]
+    part_path.unlink()
+    upsert_bronze_records(bronze_dir, "air_quality", aq_rows)
+
+    era5_updates = [
+        {
+            "city_id": "makassar",
+            "timestamp_utc": start_utc + timedelta(hours=30),
+            "_ingested_at_utc": ing_ts,
+            "_source_api": "open_meteo_era5",
+            "temperature_2m": 28.0,
+            "relative_humidity_2m": 80.0,
+            "precipitation": 1.0,
+            "wind_speed_10m": 6.0,
+            "wind_direction_10m": 120.0,
+            "surface_pressure": 1010.0,
+            "shortwave_radiation": 200.0,
+        },
+        {
+            "city_id": "makassar",
+            "timestamp_utc": start_utc + timedelta(hours=32),
+            "_ingested_at_utc": ing_ts,
+            "_source_api": "open_meteo_era5",
+            "temperature_2m": 28.0,
+            "relative_humidity_2m": 80.0,
+            "precipitation": 12.0,
+            "wind_speed_10m": 6.0,
+            "wind_direction_10m": 120.0,
+            "surface_pressure": 1010.0,
+            "shortwave_radiation": 200.0,
+        },
+    ]
+    upsert_bronze_records(bronze_dir, "weather_era5", era5_updates)
+
+    assert _run_dbt(["seed"], bronze_dir=bronze_dir, duckdb_path=duckdb_path).returncode == 0
+    assert (
+        _run_dbt(
+            ["run", "--select", "silver", "gold.core", "mart_rain_washout"],
+            bronze_dir=bronze_dir,
+            duckdb_path=duckdb_path,
+        ).returncode
+        == 0
+    )
+
+    con = duckdb.connect(str(duckdb_path), read_only=True)
+    try:
+        heavy_count = con.execute(
+            "SELECT COUNT(*) FROM gold.mart_rain_washout "
+            "WHERE city_id = 'makassar' AND intensity_tier = 'heavy'"
+        ).fetchone()[0]
+        light_count = con.execute(
+            "SELECT COUNT(*) FROM gold.mart_rain_washout "
+            "WHERE city_id = 'makassar' AND intensity_tier = 'light'"
+        ).fetchone()[0]
+        assert heavy_count == 0
+        assert light_count > 0
+    finally:
+        con.close()

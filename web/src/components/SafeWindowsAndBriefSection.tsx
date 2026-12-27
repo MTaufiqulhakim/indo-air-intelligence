@@ -32,13 +32,9 @@ export function SafeWindowsAndBriefSection({
   onSelectCity,
 }: SafeWindowsAndBriefProps) {
   const [dayType, setDayType] = useState<DayType>("all");
-  const [inspectedCell, setInspectedCell] = useState<{
-    cityName: string;
+  const [inspectedTarget, setInspectedTarget] = useState<{
+    cityId: string;
     hour: number;
-    pm25: number | null;
-    withinWho: number | null;
-    temp: number | null;
-    precipProb: number | null;
   } | null>(null);
 
   const summaries = useMemo(() => {
@@ -57,6 +53,22 @@ export function SafeWindowsAndBriefSection({
     }
     return map;
   }, [safeWindows.hourly_matrix, dayType]);
+
+  const inspectedCell = useMemo(() => {
+    if (!inspectedTarget) return null;
+    const match = (cellsByCity.get(inspectedTarget.cityId) ?? []).find(
+      (c) => c.local_hour === inspectedTarget.hour,
+    );
+    if (!match) return null;
+    return {
+      cityName: match.city_name,
+      hour: match.local_hour,
+      pm25: match.pm25_mean,
+      withinWho: match.pct_hours_within_who_15,
+      temp: match.temp_mean_c,
+      precipProb: match.precip_prob_pct,
+    };
+  }, [cellsByCity, inspectedTarget]);
 
   return (
     <section
@@ -178,13 +190,9 @@ export function SafeWindowsAndBriefSection({
                           <button
                             type="button"
                             onClick={() =>
-                              setInspectedCell({
-                                cityName: cell.city_name,
+                              setInspectedTarget({
+                                cityId: cell.city_id,
                                 hour: cell.local_hour,
-                                pm25: cell.pm25_mean,
-                                withinWho: cell.pct_hours_within_who_15,
-                                temp: cell.temp_mean_c,
-                                precipProb: cell.precip_prob_pct,
                               })
                             }
                             aria-label={`${cell.city_name} ${String(cell.local_hour).padStart(2, "0")}:00 local: ${formatNumber(cell.pm25_mean, 1)} ug/m3`}

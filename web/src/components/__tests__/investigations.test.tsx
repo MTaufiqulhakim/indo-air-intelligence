@@ -7,6 +7,7 @@ import { NightTrappingSection } from "../NightTrappingSection";
 import { CitySignaturesSection } from "../CitySignaturesSection";
 import { SafeWindowsAndBriefSection } from "../SafeWindowsAndBriefSection";
 import { DashboardClient } from "../DashboardClient";
+import { PipelineDrawer } from "../PipelineDrawer";
 
 const LOCAL_DATA_DIR = path.resolve(process.cwd(), "public", "data");
 
@@ -121,5 +122,89 @@ describe("Sections 3-6: Analytical Investigations & DashboardClient", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("uses severe color in PipelineDrawer when dbt tests fail", async () => {
+    const bundle = await loadDashboardBundle({ localDir: LOCAL_DATA_DIR });
+    render(
+      <PipelineDrawer
+        open={true}
+        pipelineStatus={{ ...bundle.pipelineStatus, dbt_tests_passed: 65, dbt_tests_total: 67 }}
+        servingMeta={bundle.servingMeta}
+        onClose={vi.fn()}
+      />,
+    );
+    const testCount = screen.getByText("65 / 67 tests passed");
+    expect(testCount).toHaveStyle({ color: "var(--data-severe)" });
+  });
+
+  it("shows consistent event range when rain washout lags have uneven counts", () => {
+    const mixedLagWashout = {
+      generated_at_utc: "2026-12-27T19:00:00Z",
+      events: [
+        {
+          city_id: "all_cities",
+          intensity_tier: "heavy" as const,
+          lag_hour: 1,
+          event_count: 5,
+          baseline_pm25_mean: 40,
+          post_pm25_mean: 34,
+          mean_pct_change: -15.0,
+          median_pct_change: -14.0,
+          is_low_sample: false,
+        },
+        {
+          city_id: "all_cities",
+          intensity_tier: "heavy" as const,
+          lag_hour: 6,
+          event_count: 4,
+          baseline_pm25_mean: 40,
+          post_pm25_mean: 35,
+          mean_pct_change: -12.5,
+          median_pct_change: -12.0,
+          is_low_sample: true,
+        },
+      ],
+    };
+
+    render(
+      <RainWashoutSection
+        rainWashout={mixedLagWashout}
+        cities={[{ city_id: "jakarta", city_name: "Jakarta" }]}
+        selectedCityId="jakarta"
+      />,
+    );
+    expect(screen.getByText(/Qualifying events: n = 4 to 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/min n = 4 events, low sample/i)).toBeInTheDocument();
+  });
+
+  it("syncs inspected heatstrip cell live when switching day type", async () => {
+    const bundle = await loadDashboardBundle({ localDir: LOCAL_DATA_DIR });
+    render(
+      <SafeWindowsAndBriefSection
+        safeWindows={bundle.safeWindows}
+        executiveBrief={bundle.executiveBrief}
+        selectedCityId="jakarta"
+        onSelectCity={vi.fn()}
+      />,
+    );
+
+    const weekdayCell = bundle.safeWindows.hourly_matrix.find(
+      (c) => c.city_id === "jakarta" && c.day_type === "weekday" && c.local_hour === 12,
+    );
+    const weekendCell = bundle.safeWindows.hourly_matrix.find(
+      (c) => c.city_id === "jakarta" && c.day_type === "weekend" && c.local_hour === 12,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Weekday" }));
+    fireEvent.click(screen.getByRole("button", { name: /Jakarta 12:00 local/i }));
+    expect(
+      screen.getByText(`Mean PM2.5: ${weekdayCell!.pm25_mean!.toFixed(1)} ug/m3`),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Weekend" }));
+    expect(
+      screen.getByText(`Mean PM2.5: ${weekendCell!.pm25_mean!.toFixed(1)} ug/m3`),
+    ).toBeInTheDocument();
   });
 });
