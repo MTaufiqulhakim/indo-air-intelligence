@@ -3,11 +3,13 @@
 import { useMemo, useState } from "react";
 import type { NightTrappingPayload } from "@/lib/types";
 import { formatNumber, formatSigned } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
 interface NightTrappingSectionProps {
   nightTrapping: NightTrappingPayload;
   selectedCityId: string;
   onSelectCity: (cityId: string) => void;
+  locale?: Locale;
 }
 
 const W = 760;
@@ -21,9 +23,11 @@ export function NightTrappingSection({
   nightTrapping,
   selectedCityId,
   onSelectCity,
+  locale = "en",
 }: NightTrappingSectionProps) {
   const [scope, setScope] = useState<"city" | "national">("city");
   const [focusedHour, setFocusedHour] = useState<number | null>(null);
+  const t = MESSAGES[locale].trapping;
 
   const selectedSummary =
     nightTrapping.cities.find((c) => c.city_id === selectedCityId) ?? nightTrapping.cities[0];
@@ -57,7 +61,10 @@ export function NightTrappingSection({
 
   const pmPath = profile
     .filter((p) => p.pm25_mean !== null)
-    .map((p, idx) => `${idx === 0 ? "M" : "L"}${xFor(p.local_hour).toFixed(1)},${yPm(p.pm25_mean!).toFixed(1)}`)
+    .map(
+      (p, idx) =>
+        `${idx === 0 ? "M" : "L"}${xFor(p.local_hour).toFixed(1)},${yPm(p.pm25_mean!).toFixed(1)}`,
+    )
     .join(" ");
 
   const windPath = profile
@@ -81,29 +88,26 @@ export function NightTrappingSection({
       <div className="editorial-rule mb-6" />
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="lg:col-span-4">
-          <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
-            Does PM2.5 build up overnight as wind speeds fall?
-          </h2>
+          <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">{t.title}</h2>
           <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink-secondary)]">
-            In {positiveCount} of {nightTrapping.cities.length} tracked cities, average PM2.5
-            between 22:00 and 06:00 local time exceeds daytime levels as calm nocturnal winds and
-            rising humidity trap urban emissions near the ground.
+            {t.subtitlePrefix} {positiveCount} {t.subtitleMid} {nightTrapping.cities.length}{" "}
+            {t.subtitleSuffix}
           </p>
 
           <div className="surface-panel mt-5 rounded-sm p-3.5 text-xs">
             <p className="font-semibold text-[var(--ink-primary)]">
-              {selectedSummary.city_name} nocturnal mechanics
+              {selectedSummary.city_name} {t.mechanicsSuffix}
             </p>
             <dl className="mt-2.5 grid grid-cols-2 gap-y-2">
               <div>
-                <dt className="text-[var(--ink-secondary)]">Night vs Daytime</dt>
+                <dt className="text-[var(--ink-secondary)]">{t.nightVsDay}</dt>
                 <dd className="font-telemetry font-semibold text-[var(--ink-primary)]">
                   {formatNumber(selectedSummary.night_pm25_mean, 1)} vs{" "}
                   {formatNumber(selectedSummary.daytime_pm25_mean, 1)} ug/m3
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--ink-secondary)]">Overnight delta</dt>
+                <dt className="text-[var(--ink-secondary)]">{t.overnightDelta}</dt>
                 <dd
                   className="font-telemetry font-semibold"
                   style={{
@@ -117,13 +121,13 @@ export function NightTrappingSection({
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--ink-secondary)]">Pearson r (PM2.5, Wind)</dt>
+                <dt className="text-[var(--ink-secondary)]">{t.corrWind}</dt>
                 <dd className="font-telemetry font-medium">
                   {formatSigned(selectedSummary.corr_pm25_wind, 2)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--ink-secondary)]">Pearson r (PM2.5, Humidity)</dt>
+                <dt className="text-[var(--ink-secondary)]">{t.corrHumidity}</dt>
                 <dd className="font-telemetry font-medium">
                   {formatSigned(selectedSummary.corr_pm25_humidity, 2)}
                 </dd>
@@ -133,7 +137,7 @@ export function NightTrappingSection({
 
           <div className="mt-5">
             <h3 className="text-xs font-semibold text-[var(--ink-secondary)]">
-              Strongest overnight trapping deltas
+              {t.strongestTitle}
             </h3>
             <ul className="mt-2 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
               {nightTrapping.cities.slice(0, 6).map((c) => {
@@ -147,7 +151,9 @@ export function NightTrappingSection({
                         setScope("city");
                       }}
                       className={`flex min-h-[44px] w-full items-center justify-between gap-2 px-2 text-left text-xs ${
-                        active ? "bg-[var(--bg-surface)] font-semibold" : "hover:bg-[var(--bg-surface)]/50"
+                        active
+                          ? "bg-[var(--bg-surface)] font-semibold"
+                          : "hover:bg-[var(--bg-surface)]/50"
                       }`}
                     >
                       <span>{c.city_name}</span>
@@ -167,16 +173,13 @@ export function NightTrappingSection({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
             <div>
               <h3 className="font-editorial text-lg font-semibold">
-                24-hour local-time PM2.5 vs wind speed (
-                {scope === "national" ? "All 15 Cities" : selectedSummary.city_name})
+                {t.chartTitlePrefix} (
+                {scope === "national" ? t.allCitiesLabel : selectedSummary.city_name})
               </h3>
-              <p className="text-xs text-[var(--ink-secondary)]">
-                Shaded bands mark 22:00-06:00 nocturnal trapping hours. Terracotta line: PM2.5
-                (ug/m3). Blue dashed line: wind speed (km/h).
-              </p>
+              <p className="text-xs text-[var(--ink-secondary)]">{t.chartSubtitle}</p>
             </div>
 
-            <div className="flex items-center gap-1.5" role="group" aria-label="Diurnal profile scope">
+            <div className="flex items-center gap-1.5" role="group" aria-label={t.scopeAria}>
               <button
                 type="button"
                 aria-pressed={scope === "city"}
@@ -192,10 +195,12 @@ export function NightTrappingSection({
                 aria-pressed={scope === "national"}
                 onClick={() => setScope("national")}
                 className={`min-h-[44px] rounded-sm px-3 py-1.5 text-xs font-medium ${
-                  scope === "national" ? "btn-accent" : "control-outline text-[var(--ink-primary)]"
+                  scope === "national"
+                    ? "btn-accent"
+                    : "control-outline text-[var(--ink-primary)]"
                 }`}
               >
-                National 15-city average
+                {t.nationalToggle}
               </button>
             </div>
           </div>
@@ -203,12 +208,11 @@ export function NightTrappingSection({
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label={`24-hour diurnal PM2.5 and wind speed curve for ${
-              scope === "national" ? "national average" : selectedSummary.city_name
-            }`}
+            aria-label={`${t.chartTitlePrefix} (${
+              scope === "national" ? t.allCitiesLabel : selectedSummary.city_name
+            })`}
             className="mt-3 h-auto w-full"
           >
-            {/* Shaded nocturnal trapping bands: 00-06 and 22-23 */}
             <rect
               x={xFor(0)}
               y={PT}
@@ -273,9 +277,7 @@ export function NightTrappingSection({
                 strokeWidth="2"
               />
             )}
-            {pmPath && (
-              <path d={pmPath} fill="none" stroke="var(--accent)" strokeWidth="2.8" />
-            )}
+            {pmPath && <path d={pmPath} fill="none" stroke="var(--accent)" strokeWidth="2.8" />}
 
             {profile.map((pt) => {
               const x = xFor(pt.local_hour);
@@ -325,16 +327,17 @@ export function NightTrappingSection({
           {activeHourPoint && (
             <div className="surface-panel mt-3 flex flex-wrap items-center justify-between gap-3 rounded-sm px-3.5 py-2.5 text-xs">
               <span className="font-telemetry font-semibold">
-                {String(activeHourPoint.local_hour).padStart(2, "0")}:00 local time
+                {String(activeHourPoint.local_hour).padStart(2, "0")}:00 {t.localTimeSuffix}
               </span>
               <span className="font-telemetry font-medium" style={{ color: "var(--accent)" }}>
                 PM2.5: {formatNumber(activeHourPoint.pm25_mean, 1)} ug/m3
               </span>
               <span className="font-telemetry" style={{ color: "var(--data-rain)" }}>
-                Wind: {formatNumber(activeHourPoint.wind_speed_mean, 1)} km/h
+                {t.windLabel}: {formatNumber(activeHourPoint.wind_speed_mean, 1)}{" "}
+                {locale === "id" ? "km/jam" : "km/h"}
               </span>
               <span className="font-telemetry text-[var(--ink-secondary)]">
-                Humidity: {formatNumber(activeHourPoint.humidity_mean, 0)}%
+                {t.humidityLabel}: {formatNumber(activeHourPoint.humidity_mean, 0)}%
               </span>
               <span className="font-telemetry text-[var(--ink-secondary)]">
                 NO2: {formatNumber(activeHourPoint.no2_mean, 1)} ug/m3

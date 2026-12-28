@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import type { CityOverviewItem, CorridorType } from "@/lib/types";
-import { CORRIDOR_LABELS, formatNumber, pm25SeverityBand } from "@/lib/format";
+import { formatNumber, getCorridorLabel, pm25SeverityBand } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
 interface IndonesiaMapProps {
   cities: CityOverviewItem[];
   selectedCityId: string;
   onSelectCity: (cityId: string) => void;
+  locale?: Locale;
 }
 
 const LON_MIN = 94.5;
@@ -168,16 +170,23 @@ const ISLAND_PATHS: Array<{ name: string; d: string }> = [
   },
 ];
 
-const CORRIDOR_FILTERS: Array<{ value: CorridorType | "all"; label: string }> = [
-  { value: "all", label: "All 15 Cities" },
-  { value: "industrial_corridor", label: "Industrial Corridor" },
-  { value: "megacity_metro", label: "Megacity Metro" },
-  { value: "regional_urban", label: "Regional Urban" },
-  { value: "coastal_baseline", label: "Coastal Baseline" },
-];
-
-export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: IndonesiaMapProps) {
+export function IndonesiaMap({
+  cities,
+  selectedCityId,
+  onSelectCity,
+  locale = "en",
+}: IndonesiaMapProps) {
   const [corridorFilter, setCorridorFilter] = useState<CorridorType | "all">("all");
+  const t = MESSAGES[locale].map;
+  const corridors = MESSAGES[locale].corridors;
+
+  const corridorFilters: Array<{ value: CorridorType | "all"; label: string }> = [
+    { value: "all", label: t.filterAll },
+    { value: "industrial_corridor", label: corridors.industrial_corridor },
+    { value: "megacity_metro", label: corridors.megacity_metro },
+    { value: "regional_urban", label: corridors.regional_urban },
+    { value: "coastal_baseline", label: corridors.coastal_baseline },
+  ];
 
   const filteredCities = useMemo(() => {
     if (corridorFilter === "all") return cities;
@@ -191,12 +200,8 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
     <div className="plot-panel rounded-sm p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <div>
-          <h2 className="font-editorial text-lg font-semibold sm:text-xl">
-            Where is PM2.5 concentrated across Indonesia&apos;s urban corridors?
-          </h2>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            180-day mean PM2.5 across 15 tracked stations. Select a marker or city button to inspect.
-          </p>
+          <h2 className="font-editorial text-lg font-semibold sm:text-xl">{t.title}</h2>
+          <p className="text-xs text-[var(--ink-secondary)]">{t.subtitle}</p>
         </div>
         <div
           className="flex flex-wrap items-center gap-3 text-xs text-[var(--ink-secondary)]"
@@ -224,17 +229,13 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
               className="inline-block h-2.5 w-2.5 rounded-full"
               style={{ backgroundColor: "var(--data-severe)" }}
             />
-            &gt;35 Severe
+            {t.legendSevere}
           </span>
         </div>
       </div>
 
-      <div
-        className="mt-3 flex flex-wrap gap-2"
-        role="group"
-        aria-label="Filter map cities by urban corridor"
-      >
-        {CORRIDOR_FILTERS.map((f) => {
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t.filterAria}>
+        {corridorFilters.map((f) => {
           const active = corridorFilter === f.value;
           return (
             <button
@@ -254,13 +255,13 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
 
       {filteredCities.length === 0 ? (
         <div className="surface-panel mt-4 rounded-sm p-5 text-sm">
-          <p className="font-medium">No cities match this corridor filter.</p>
+          <p className="font-medium">{t.emptyTitle}</p>
           <button
             type="button"
             onClick={() => setCorridorFilter("all")}
             className="btn-accent mt-3 min-h-[44px] rounded-sm px-4 py-2 text-xs font-medium"
           >
-            Reset corridor filter
+            {t.emptyReset}
           </button>
         </div>
       ) : (
@@ -268,7 +269,7 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
           <svg
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             role="img"
-            aria-label="Map of 15 Indonesian cities shaded by 180-day mean PM2.5 concentration"
+            aria-label={t.title}
             className="h-auto w-full"
           >
             <rect x="0" y="0" width={WIDTH} height={HEIGHT} fill="var(--bg-plot)" />
@@ -283,13 +284,13 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
               strokeWidth="1"
             />
             <text
-              x={WIDTH - 68}
+              x={WIDTH - 92}
               y={project(LON_MAX, 0).y - 6}
               fill="var(--ink-secondary)"
               fontSize="11"
               className="font-telemetry"
             >
-              0° Equator
+              {t.equatorLabel}
             </text>
 
             {ISLAND_PATHS.map((island) => (
@@ -305,7 +306,7 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
 
             {filteredCities.map((city) => {
               const { x, y } = project(city.longitude, city.latitude);
-              const band = pm25SeverityBand(city.pm25_mean_180d);
+              const band = pm25SeverityBand(city.pm25_mean_180d, locale);
               const isSelected = city.city_id === selectedCity?.city_id;
               const radius = Math.max(6, Math.min(13, 4.5 + city.pm25_mean_180d / 10));
 
@@ -342,16 +343,16 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
 
           <div
             className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-3"
-            aria-label="City quick-select buttons"
+            aria-label={t.quickSelectAria}
           >
             {filteredCities.map((city) => {
               const active = city.city_id === selectedCity?.city_id;
-              const band = pm25SeverityBand(city.pm25_mean_180d);
+              const band = pm25SeverityBand(city.pm25_mean_180d, locale);
               return (
                 <button
                   key={city.city_id}
                   type="button"
-                  aria-label={`Select ${city.city_name}, ${formatNumber(city.pm25_mean_180d, 1)} ug/m3`}
+                  aria-label={`${t.selectCityPrefix} ${city.city_name}, ${formatNumber(city.pm25_mean_180d, 1)} ug/m3`}
                   aria-pressed={active}
                   onClick={() => onSelectCity(city.city_id)}
                   className={`flex min-h-[44px] items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium ${
@@ -379,40 +380,42 @@ export function IndonesiaMap({ cities, selectedCityId, onSelectCity }: Indonesia
       {selectedCity && (
         <div className="surface-panel mt-4 grid grid-cols-2 gap-3 rounded-sm p-3.5 sm:grid-cols-4">
           <div>
-            <p className="text-xs text-[var(--ink-secondary)]">Focused city</p>
+            <p className="text-xs text-[var(--ink-secondary)]">{t.focusedCity}</p>
             <p className="font-editorial text-base font-semibold">{selectedCity.city_name}</p>
             <p className="text-xs text-[var(--ink-secondary)]">
-              {CORRIDOR_LABELS[selectedCity.corridor_type]} ({selectedCity.iana_timezone.replace("Asia/", "")})
+              {getCorridorLabel(selectedCity.corridor_type, locale)} (
+              {selectedCity.iana_timezone.replace("Asia/", "")})
             </p>
           </div>
           <div>
-            <p className="text-xs text-[var(--ink-secondary)]">180d mean PM2.5</p>
+            <p className="text-xs text-[var(--ink-secondary)]">{t.mean180d}</p>
             <p
               className="font-telemetry text-base font-semibold"
-              style={{ color: pm25SeverityBand(selectedCity.pm25_mean_180d).token }}
+              style={{ color: pm25SeverityBand(selectedCity.pm25_mean_180d, locale).token }}
             >
               {formatNumber(selectedCity.pm25_mean_180d, 1)} ug/m3
             </p>
             <p className="font-telemetry text-xs text-[var(--ink-secondary)]">
-              24h avg: {formatNumber(selectedCity.pm25_mean_24h, 1)}
+              {t.avg24h}: {formatNumber(selectedCity.pm25_mean_24h, 1)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[var(--ink-secondary)]">WHO days &gt; 15 ug/m3</p>
+            <p className="text-xs text-[var(--ink-secondary)]">{t.whoDays}</p>
             <p className="font-telemetry text-base font-semibold">
               {formatNumber(selectedCity.who_daily_exceedance_pct, 0)}%
             </p>
             <p className="font-telemetry text-xs text-[var(--ink-secondary)]">
-              Max streak: {selectedCity.longest_who_exceedance_streak_days}d
+              {t.maxStreak}: {selectedCity.longest_who_exceedance_streak_days}
+              {locale === "id" ? "h" : "d"}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[var(--ink-secondary)]">Cleanest outdoor window</p>
+            <p className="text-xs text-[var(--ink-secondary)]">{t.cleanestWindow}</p>
             <p className="font-telemetry text-base font-semibold">
               {selectedCity.best_outdoor_window_label ?? "N/A"}
             </p>
             <p className="font-telemetry text-xs text-[var(--ink-secondary)]">
-              {formatNumber(selectedCity.best_window_pm25_mean, 1)} ug/m3 mean
+              {formatNumber(selectedCity.best_window_pm25_mean, 1)} {t.meanSuffix}
             </p>
           </div>
         </div>

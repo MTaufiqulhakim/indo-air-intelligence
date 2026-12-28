@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
-export function ThemeToggle() {
+interface ThemeToggleProps {
+  locale?: Locale;
+}
+
+export function ThemeToggle({ locale = "en" }: ThemeToggleProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [mounted, setMounted] = useState(false);
+  const t = MESSAGES[locale];
 
   useEffect(() => {
     const current = document.documentElement.getAttribute("data-theme");
@@ -30,12 +36,14 @@ export function ThemeToggle() {
       aria-pressed={theme === "dark"}
       aria-label={
         mounted
-          ? `Switch to ${theme === "dark" ? "light" : "dark"} theme`
-          : "Toggle light or dark theme"
+          ? theme === "dark"
+            ? t.themeAriaToLight
+            : t.themeAriaToDark
+          : t.themeFallback
       }
-      className="control-outline min-h-[44px] min-w-[44px] rounded-sm px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
+      className="control-outline min-h-[44px] min-w-[44px] rounded-sm px-2.5 py-2 text-xs font-medium text-[var(--ink-primary)] sm:px-3"
     >
-      {mounted ? (theme === "dark" ? "Light paper" : "Dark slate") : "Theme"}
+      {mounted ? (theme === "dark" ? t.themeLight : t.themeDark) : t.themeFallback}
     </button>
   );
 }

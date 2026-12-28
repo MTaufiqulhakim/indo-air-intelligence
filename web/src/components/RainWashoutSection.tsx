@@ -3,18 +3,14 @@
 import { useMemo, useState } from "react";
 import type { RainIntensity, RainWashoutPayload } from "@/lib/types";
 import { formatNumber, formatSigned } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
 interface RainWashoutSectionProps {
   rainWashout: RainWashoutPayload;
   cities: Array<{ city_id: string; city_name: string }>;
   selectedCityId: string;
+  locale?: Locale;
 }
-
-const INTENSITY_OPTIONS: Array<{ value: RainIntensity; label: string; range: string }> = [
-  { value: "light", label: "Light", range: "0.5-2.5 mm/h" },
-  { value: "moderate", label: "Moderate", range: "2.5-7.5 mm/h" },
-  { value: "heavy", label: "Heavy", range: ">=7.5 mm/h" },
-];
 
 const W = 860;
 const H = 260;
@@ -27,9 +23,18 @@ export function RainWashoutSection({
   rainWashout,
   cities,
   selectedCityId,
+  locale = "en",
 }: RainWashoutSectionProps) {
   const [intensity, setIntensity] = useState<RainIntensity>("heavy");
   const [cityScope, setCityScope] = useState<string>("all_cities");
+  const t = MESSAGES[locale].washout;
+  const intensities = MESSAGES[locale].intensity;
+
+  const intensityOptions: Array<{ value: RainIntensity; label: string; range: string }> = [
+    { value: "light", ...intensities.light },
+    { value: "moderate", ...intensities.moderate },
+    { value: "heavy", ...intensities.heavy },
+  ];
 
   const points = useMemo(() => {
     return rainWashout.events
@@ -53,7 +58,7 @@ export function RainWashoutSection({
 
   const cityName =
     cityScope === "all_cities"
-      ? "All 15 Cities (National Rollup)"
+      ? t.allCitiesOption
       : (cities.find((c) => c.city_id === cityScope)?.city_name ?? cityScope);
 
   const minSampleCount =
@@ -63,8 +68,10 @@ export function RainWashoutSection({
   const sampleLabel =
     minSampleCount === maxSampleCount
       ? `n = ${minSampleCount}`
-      : `n = ${minSampleCount} to ${maxSampleCount}`;
+      : `n = ${minSampleCount} ${MESSAGES[locale].toWord} ${maxSampleCount}`;
   const isLowSample = points.some((p) => p.is_low_sample);
+  const intensityLabel = intensities[intensity].label.toLowerCase();
+  const hourSuffix = locale === "id" ? "j" : "h";
 
   return (
     <section
@@ -73,14 +80,8 @@ export function RainWashoutSection({
     >
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
-            How much does PM2.5 drop 1 to 6 hours after rain begins?
-          </h2>
-          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-            Event study isolating dry-preceded rain onsets (&gt;=0.5 mm/h after 3 consecutive dry
-            hours &lt;0.2 mm/h). Negative percentages mark washout below the 3-hour pre-rain
-            baseline.
-          </p>
+          <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">{t.title}</h2>
+          <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">{t.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-end gap-3">
@@ -89,7 +90,7 @@ export function RainWashoutSection({
               htmlFor="rain-city-select"
               className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]"
             >
-              Rain washout city scope
+              {t.cityScopeLabel}
             </label>
             <select
               id="rain-city-select"
@@ -97,18 +98,18 @@ export function RainWashoutSection({
               onChange={(e) => setCityScope(e.target.value)}
               className="control-outline min-h-[44px] rounded-sm bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--ink-primary)]"
             >
-              <option value="all_cities">All 15 Cities (National Rollup)</option>
+              <option value="all_cities">{t.allCitiesOption}</option>
               {cities.map((c) => (
                 <option key={c.city_id} value={c.city_id}>
                   {c.city_name}
-                  {c.city_id === selectedCityId ? " (focused)" : ""}
+                  {c.city_id === selectedCityId ? ` ${t.focusedTag}` : ""}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Rainfall intensity tier">
-            {INTENSITY_OPTIONS.map((opt) => {
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t.intensityAria}>
+            {intensityOptions.map((opt) => {
               const active = intensity === opt.value;
               return (
                 <button
@@ -132,11 +133,11 @@ export function RainWashoutSection({
       <div className="plot-panel rounded-sm p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3 text-xs">
           <span className="font-semibold text-[var(--ink-primary)]">
-            {cityName}, {intensity} rain onset
+            {cityName}, {t.rainOnsetSuffix} ({intensityLabel})
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-telemetry text-[var(--ink-secondary)]">
-              Qualifying events: {sampleLabel}
+              {t.qualifyingEvents}: {sampleLabel}
             </span>
             {points.length > 0 && isLowSample && (
               <span
@@ -146,7 +147,7 @@ export function RainWashoutSection({
                   color: "var(--data-elevated)",
                 }}
               >
-                min n = {minSampleCount} events, low sample (&lt;5)
+                {t.lowSamplePrefix} {minSampleCount} {t.lowSampleSuffix}
               </span>
             )}
           </div>
@@ -155,12 +156,9 @@ export function RainWashoutSection({
         {points.length === 0 ? (
           <div className="surface-panel mt-4 rounded-sm p-6 text-sm">
             <p className="font-semibold text-[var(--ink-primary)]">
-              No qualifying {intensity} rain onset events recorded for {cityName}.
+              {t.emptyTitlePrefix} {intensityLabel} {t.emptyTitleMid} {cityName}.
             </p>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Events require at least 3 consecutive dry hours (&lt;0.2 mm/h) prior to rainfall so
-              pre-rain PM2.5 baselines are uncontaminated.
-            </p>
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">{t.emptySubtitle}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {cityScope !== "all_cities" && (
                 <button
@@ -168,7 +166,7 @@ export function RainWashoutSection({
                   onClick={() => setCityScope("all_cities")}
                   className="btn-accent min-h-[44px] rounded-sm px-4 py-2 text-xs font-medium"
                 >
-                  View All 15 Cities Rollup
+                  {t.btnAllCities}
                 </button>
               )}
               {intensity !== "light" && (
@@ -177,7 +175,7 @@ export function RainWashoutSection({
                   onClick={() => setIntensity("light")}
                   className="control-outline min-h-[44px] rounded-sm px-4 py-2 text-xs font-medium text-[var(--ink-primary)]"
                 >
-                  Switch to Light rain
+                  {t.btnSwitchLight}
                 </button>
               )}
             </div>
@@ -187,7 +185,7 @@ export function RainWashoutSection({
             <svg
               viewBox={`0 0 ${W} ${H}`}
               role="img"
-              aria-label={`Post-rain PM2.5 percentage change from t+1h to t+6h for ${cityName} under ${intensity} rain`}
+              aria-label={`${t.title} (${cityName}, ${intensityLabel})`}
               className="mt-3 h-auto w-full"
             >
               {[-maxAbs, -maxAbs / 2, 0, maxAbs / 2, maxAbs].map((tick) => {
@@ -237,7 +235,7 @@ export function RainWashoutSection({
                       rx="2"
                     >
                       <title>
-                        {`t+${pt.lag_hour}h: median ${formatSigned(pt.median_pct_change, 1, "%")}, mean ${formatSigned(pt.mean_pct_change, 1, "%")} (n=${pt.event_count})`}
+                        {`t+${pt.lag_hour}${hourSuffix}: ${t.medianShort} ${formatSigned(pt.median_pct_change, 1, "%")}, mean ${formatSigned(pt.mean_pct_change, 1, "%")} (n=${pt.event_count})`}
                       </title>
                     </rect>
                     <text
@@ -259,7 +257,8 @@ export function RainWashoutSection({
                       fontSize="12"
                       className="font-telemetry"
                     >
-                      t+{pt.lag_hour}h
+                      t+{pt.lag_hour}
+                      {hourSuffix}
                     </text>
                   </g>
                 );
@@ -269,12 +268,16 @@ export function RainWashoutSection({
             <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
               {points.map((pt) => (
                 <div key={pt.lag_hour} className="surface-panel rounded-sm p-2.5">
-                  <p className="font-telemetry font-semibold">t+{pt.lag_hour}h</p>
+                  <p className="font-telemetry font-semibold">
+                    t+{pt.lag_hour}
+                    {hourSuffix}
+                  </p>
                   <p className="font-telemetry mt-0.5 text-[var(--ink-primary)]">
-                    Med: {formatSigned(pt.median_pct_change, 1, "%")}
+                    {t.medianShort}: {formatSigned(pt.median_pct_change, 1, "%")}
                   </p>
                   <p className="font-telemetry text-[11px] text-[var(--ink-secondary)]">
-                    {formatNumber(pt.baseline_pm25_mean, 1)} to {formatNumber(pt.post_pm25_mean, 1)}
+                    {formatNumber(pt.baseline_pm25_mean, 1)} {t.toArrowWord}{" "}
+                    {formatNumber(pt.post_pm25_mean, 1)}
                   </p>
                 </div>
               ))}

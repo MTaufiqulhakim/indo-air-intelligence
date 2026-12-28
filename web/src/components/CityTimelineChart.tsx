@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import type { CityOverviewItem, DailyTrendPoint } from "@/lib/types";
 import { formatNumber, formatShortDate, pm25SeverityBand } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
 interface CityTimelineChartProps {
   city: CityOverviewItem;
   series: DailyTrendPoint[];
+  locale?: Locale;
 }
 
 type RangeDays = 30 | 90 | 180;
@@ -18,9 +20,14 @@ const PAD_R = 44;
 const PAD_T = 20;
 const PAD_B = 34;
 
-export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
+export function CityTimelineChart({
+  city,
+  series,
+  locale = "en",
+}: CityTimelineChartProps) {
   const [rangeDays, setRangeDays] = useState<RangeDays>(90);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const t = MESSAGES[locale].timeline;
 
   const sliced = useMemo(() => {
     if (series.length <= rangeDays) return series;
@@ -90,15 +97,12 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
         <div>
           <h3 className="font-editorial text-lg font-semibold sm:text-xl">
-            How has daily PM2.5 moved against rainfall in {city.city_name}?
+            {t.titlePrefix} {city.city_name}?
           </h3>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            Solid line: 7-day rolling PM2.5. Thin trace: daily mean. Vertical bars: daily rainfall
-            (mm). Tap or click along the series to inspect any day.
-          </p>
+          <p className="text-xs text-[var(--ink-secondary)]">{t.subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-1.5" role="group" aria-label="Timeline window">
+        <div className="flex items-center gap-1.5" role="group" aria-label={t.rangeAria}>
           {([30, 90, 180] as const).map((days) => {
             const active = rangeDays === days;
             return (
@@ -123,14 +127,14 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
 
       {sliced.length === 0 ? (
         <p className="py-8 text-sm text-[var(--ink-secondary)]">
-          No daily trend observations available for {city.city_name}.
+          {t.emptyPrefix} {city.city_name}.
         </p>
       ) : (
         <>
           <svg
             viewBox={`0 0 ${CHART_W} ${CHART_H}`}
             role="img"
-            aria-label={`Daily PM2.5 and rainfall timeline for ${city.city_name} over the last ${rangeDays} days`}
+            aria-label={`${t.titlePrefix} ${city.city_name} (${rangeDays}D)`}
             className="mt-3 h-auto w-full"
           >
             {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
@@ -160,7 +164,6 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
               );
             })}
 
-            {/* WHO 15 ug/m3 guideline */}
             <line
               x1={PAD_L}
               y1={whoY}
@@ -178,10 +181,9 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
               fontSize="11"
               className="font-telemetry"
             >
-              WHO 15 ug/m3
+              {t.whoLineLabel}
             </text>
 
-            {/* Daily rainfall bars */}
             {sliced.map((d, idx) => {
               if (!d.precipitation_sum || d.precipitation_sum <= 0) return null;
               const barH = yRainH(d.precipitation_sum);
@@ -212,7 +214,6 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
               <path d={rollingPath} fill="none" stroke="var(--accent)" strokeWidth="2.5" />
             )}
 
-            {/* Interactive hit targets for click/tap */}
             {sliced.map((d, idx) => {
               const sliceW = Math.max(4, plotW / sliced.length);
               const isFocused = activePoint?.local_date === d.local_date;
@@ -263,7 +264,7 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
                 fontSize="11"
                 className="font-telemetry"
               >
-                {formatShortDate(sliced[idx].local_date)}
+                {formatShortDate(sliced[idx].local_date, locale)}
               </text>
             ))}
           </svg>
@@ -275,18 +276,19 @@ export function CityTimelineChart({ city, series }: CityTimelineChartProps) {
               </span>
               <span
                 className="font-telemetry font-medium"
-                style={{ color: pm25SeverityBand(activePoint.pm25_mean).token }}
+                style={{ color: pm25SeverityBand(activePoint.pm25_mean, locale).token }}
               >
-                Daily PM2.5: {formatNumber(activePoint.pm25_mean, 1)} ug/m3
+                {t.dailyPm}: {formatNumber(activePoint.pm25_mean, 1)} ug/m3
               </span>
               <span className="font-telemetry text-[var(--ink-secondary)]">
-                7d rolling: {formatNumber(activePoint.pm25_rolling_7d, 1)} ug/m3
+                {t.rolling7d}: {formatNumber(activePoint.pm25_rolling_7d, 1)} ug/m3
               </span>
               <span className="font-telemetry" style={{ color: "var(--data-rain)" }}>
-                Rain: {formatNumber(activePoint.precipitation_sum, 1)} mm
+                {t.rain}: {formatNumber(activePoint.precipitation_sum, 1)} mm
               </span>
               <span className="font-telemetry text-[var(--ink-secondary)]">
-                Wind: {formatNumber(activePoint.wind_speed_mean, 1)} km/h
+                {t.wind}: {formatNumber(activePoint.wind_speed_mean, 1)}{" "}
+                {locale === "id" ? "km/jam" : "km/h"}
               </span>
             </div>
           )}

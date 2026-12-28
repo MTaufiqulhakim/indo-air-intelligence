@@ -1,6 +1,7 @@
 "use client";
 
 import type { ExecutiveBriefPayload, OverviewPayload } from "@/lib/types";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 import { IndonesiaMap } from "./IndonesiaMap";
 
 interface LeadDispatchProps {
@@ -8,6 +9,7 @@ interface LeadDispatchProps {
   overview: OverviewPayload;
   selectedCityId: string;
   onSelectCity: (cityId: string) => void;
+  locale?: Locale;
 }
 
 export function LeadDispatch({
@@ -15,7 +17,10 @@ export function LeadDispatch({
   overview,
   selectedCityId,
   onSelectCity,
+  locale = "en",
 }: LeadDispatchProps) {
+  const t = MESSAGES[locale].lead;
+
   return (
     <section id="top" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
@@ -29,9 +34,14 @@ export function LeadDispatch({
 
           <dl className="mt-6 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
             {brief.anchored_metrics.map((metric) => (
-              <div key={metric.label} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+              <div
+                key={metric.label}
+                className="flex flex-wrap items-baseline justify-between gap-2 py-3"
+              >
                 <div className="min-w-0 flex-1">
-                  <dt className="text-xs font-medium text-[var(--ink-secondary)]">{metric.label}</dt>
+                  <dt className="text-xs font-medium text-[var(--ink-secondary)]">
+                    {metric.label}
+                  </dt>
                   <dd className="mt-0.5 text-xs text-[var(--ink-secondary)]">{metric.context}</dd>
                 </div>
                 <dd className="font-telemetry text-xl font-semibold text-[var(--ink-primary)]">
@@ -46,13 +56,13 @@ export function LeadDispatch({
               href="#ledger"
               className="btn-accent inline-flex min-h-[44px] items-center rounded-sm px-4 py-2.5 text-sm font-medium"
             >
-              Inspect 15-city ledger
+              {t.ctaLedger}
             </a>
             <a
               href="#brief"
               className="control-outline inline-flex min-h-[44px] items-center rounded-sm px-4 py-2.5 text-sm font-medium text-[var(--ink-primary)]"
             >
-              Read policy brief
+              {t.ctaBrief}
             </a>
           </div>
         </div>
@@ -62,6 +72,7 @@ export function LeadDispatch({
             cities={overview.cities}
             selectedCityId={selectedCityId}
             onSelectCity={onSelectCity}
+            locale={locale}
           />
         </div>
       </div>

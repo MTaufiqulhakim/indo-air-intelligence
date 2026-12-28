@@ -2,11 +2,13 @@
 
 import type { CitySignaturesPayload, SignatureArchetype } from "@/lib/types";
 import { formatNumber } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
 interface CitySignaturesSectionProps {
   citySignatures: CitySignaturesPayload;
   selectedCityId: string;
   onSelectCity: (cityId: string) => void;
+  locale?: Locale;
 }
 
 const ARCHETYPE_COLORS: Record<SignatureArchetype, string> = {
@@ -27,7 +29,10 @@ export function CitySignaturesSection({
   citySignatures,
   selectedCityId,
   onSelectCity,
+  locale = "en",
 }: CitySignaturesSectionProps) {
+  const t = MESSAGES[locale].signatures;
+  const archLabels = MESSAGES[locale].archetypes;
   const cities = citySignatures.cities;
   const xVals = cities
     .map((c) => c.no2_rush_to_midday_ratio)
@@ -52,27 +57,24 @@ export function CitySignaturesSection({
     >
       <div className="editorial-rule mb-6" />
       <div className="mb-6 max-w-3xl">
-        <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">
-          Which cities peak during commuter rush hour vs run elevated all day?
-        </h2>
-        <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
-          Separating commuter traffic signatures (steep rush-hour NO2 ratio) from persistent
-          industrial baselines (elevated 24-hour median SO2) using transparent cohort z-scores and
-          ratios.
-        </p>
+        <h2 className="font-editorial text-2xl font-semibold sm:text-3xl">{t.title}</h2>
+        <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">{t.subtitle}</p>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="plot-panel rounded-sm p-4 sm:p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-subtle)] pb-3 text-xs">
             {(Object.keys(ARCHETYPE_COLORS) as SignatureArchetype[]).map((arch) => (
-              <span key={arch} className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]">
+              <span
+                key={arch}
+                className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)]"
+              >
                 <span
                   aria-hidden="true"
                   className="inline-block h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: ARCHETYPE_COLORS[arch] }}
                 />
-                {arch} ({citySignatures.archetype_counts[arch] ?? 0})
+                {archLabels[arch]} ({citySignatures.archetype_counts[arch] ?? 0})
               </span>
             ))}
           </div>
@@ -80,7 +82,7 @@ export function CitySignaturesSection({
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"
-            aria-label="Scatter plot comparing NO2 rush-to-midday ratio against median SO2 across 15 Indonesian cities"
+            aria-label={t.title}
             className="mt-3 h-auto w-full"
           >
             {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
@@ -90,7 +92,14 @@ export function CitySignaturesSection({
               const x = xFor(xVal);
               return (
                 <g key={frac}>
-                  <line x1={PL} y1={y} x2={W - PR} y2={y} stroke="var(--border-subtle)" strokeWidth="1" />
+                  <line
+                    x1={PL}
+                    y1={y}
+                    x2={W - PR}
+                    y2={y}
+                    stroke="var(--border-subtle)"
+                    strokeWidth="1"
+                  />
                   <text
                     x={PL - 8}
                     y={y + 4}
@@ -101,7 +110,14 @@ export function CitySignaturesSection({
                   >
                     {yVal}
                   </text>
-                  <line x1={x} y1={PT} x2={x} y2={H - PB} stroke="var(--border-subtle)" strokeWidth="1" />
+                  <line
+                    x1={x}
+                    y1={PT}
+                    x2={x}
+                    y2={H - PB}
+                    stroke="var(--border-subtle)"
+                    strokeWidth="1"
+                  />
                   <text
                     x={x}
                     y={H - PB + 16}
@@ -123,7 +139,7 @@ export function CitySignaturesSection({
               fill="var(--ink-secondary)"
               fontSize="11"
             >
-              NO2 Rush-Hour / Midday Ratio (higher = stronger commuter traffic peak)
+              {t.xAxisLabel}
             </text>
             <text
               x="14"
@@ -133,7 +149,7 @@ export function CitySignaturesSection({
               fontSize="11"
               transform={`rotate(-90 14 ${PT + plotH / 2})`}
             >
-              Median SO2 (ug/m3)
+              {t.yAxisLabel}
             </text>
 
             {(() => {
@@ -176,7 +192,7 @@ export function CitySignaturesSection({
                       onClick={() => onSelectCity(c.city_id)}
                     >
                       <title>
-                        {`${c.city_name} (${c.signature_archetype}): NO2 ratio ${formatNumber(c.no2_rush_to_midday_ratio, 2)}x, SO2 ${formatNumber(c.so2_median, 1)} ug/m3`}
+                        {`${c.city_name} (${archLabels[c.signature_archetype]}): NO2 ${formatNumber(c.no2_rush_to_midday_ratio, 2)}x, SO2 ${formatNumber(c.so2_median, 1)} ug/m3`}
                       </title>
                     </circle>
                     <text
@@ -198,25 +214,27 @@ export function CitySignaturesSection({
 
         <div className="lg:col-span-5">
           <div className="surface-panel rounded-sm p-4">
-            <h3 className="font-editorial text-lg font-semibold">
-              Transparent classification breakdown
-            </h3>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Click any city to cross-highlight it across the map, timeline, and signature plot.
-            </p>
+            <h3 className="font-editorial text-lg font-semibold">{t.breakdownTitle}</h3>
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">{t.breakdownSubtitle}</p>
 
             <div className="mt-3 max-h-[380px] divide-y divide-[var(--border-subtle)] overflow-y-auto border-t border-[var(--border-subtle)]">
               {cities.map((c) => {
                 const active = c.city_id === selectedCityId;
+                const archLabel = archLabels[c.signature_archetype];
+                const btnAria = t.inspectSuffix
+                  ? `${t.inspectPrefix} ${c.city_name} ${t.inspectSuffix}, ${archLabel}`
+                  : `${t.inspectPrefix} ${c.city_name}, ${archLabel}`;
                 return (
                   <button
                     key={c.city_id}
                     type="button"
-                    aria-label={`Inspect ${c.city_name} signature, ${c.signature_archetype}`}
+                    aria-label={btnAria}
                     aria-pressed={active}
                     onClick={() => onSelectCity(c.city_id)}
                     className={`flex min-h-[44px] w-full items-center justify-between gap-2 px-2 py-2 text-left text-xs ${
-                      active ? "bg-[var(--bg-canvas)] font-semibold" : "hover:bg-[var(--bg-canvas)]/60"
+                      active
+                        ? "bg-[var(--bg-canvas)] font-semibold"
+                        : "hover:bg-[var(--bg-canvas)]/60"
                     }`}
                   >
                     <div className="min-w-0">
@@ -225,7 +243,7 @@ export function CitySignaturesSection({
                         className="block text-[11px] font-medium"
                         style={{ color: ARCHETYPE_COLORS[c.signature_archetype] }}
                       >
-                        {c.signature_archetype}
+                        {archLabel}
                       </span>
                     </div>
                     <div className="font-telemetry shrink-0 text-right text-[11px] text-[var(--ink-secondary)]">

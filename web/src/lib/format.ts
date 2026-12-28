@@ -1,11 +1,11 @@
 import type { CorridorType } from "./types";
+import { MESSAGES, type Locale } from "./i18n";
 
-export const CORRIDOR_LABELS: Record<CorridorType, string> = {
-  megacity_metro: "Megacity Metro",
-  industrial_corridor: "Industrial Corridor",
-  regional_urban: "Regional Urban",
-  coastal_baseline: "Coastal Baseline",
-};
+export const CORRIDOR_LABELS: Record<CorridorType, string> = MESSAGES.en.corridors;
+
+export function getCorridorLabel(corridor: CorridorType, locale: Locale = "en"): string {
+  return MESSAGES[locale].corridors[corridor];
+}
 
 export function formatNumber(val: number | null | undefined, digits = 1): string {
   if (val === null || val === undefined || !Number.isFinite(val)) {
@@ -37,40 +37,36 @@ export function formatUtcToWib(isoUtc: string): string {
   return `${y}-${m}-${d} ${hh}:${mm} WIB`;
 }
 
-export function formatShortDate(isoDate: string): string {
+export function formatShortDate(isoDate: string, locale: Locale = "en"): string {
   const parts = isoDate.split("-");
   if (parts.length !== 3) {
     return isoDate;
   }
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
+  const months =
+    locale === "id"
+      ? ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+      : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const monthIdx = Number(parts[1]) - 1;
   const day = Number(parts[2]);
-  return `${months[monthIdx] ?? parts[1]} ${day}`;
+  return locale === "id"
+    ? `${day} ${months[monthIdx] ?? parts[1]}`
+    : `${months[monthIdx] ?? parts[1]} ${day}`;
 }
 
-export function pm25SeverityBand(pm25: number | null): {
+export function pm25SeverityBand(
+  pm25: number | null,
+  locale: Locale = "en",
+): {
   label: string;
   token: string;
   tier: "clean" | "elevated" | "severe";
 } {
+  const labels = MESSAGES[locale].severity;
   if (pm25 === null || pm25 <= 15) {
-    return { label: "Within WHO", token: "var(--data-clean)", tier: "clean" };
+    return { label: labels.clean, token: "var(--data-clean)", tier: "clean" };
   }
   if (pm25 <= 35) {
-    return { label: "Above WHO", token: "var(--data-elevated)", tier: "elevated" };
+    return { label: labels.elevated, token: "var(--data-elevated)", tier: "elevated" };
   }
-  return { label: "Severe", token: "var(--data-severe)", tier: "severe" };
+  return { label: labels.severe, token: "var(--data-severe)", tier: "severe" };
 }

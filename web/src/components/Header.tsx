@@ -3,26 +3,37 @@
 import { useEffect, useRef, useState } from "react";
 import type { PipelineStatusPayload, ServingMeta } from "@/lib/types";
 import { formatUtcToWib } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 import { ThemeToggle } from "./ThemeToggle";
+import { LanguageToggle } from "./LanguageToggle";
 
 interface HeaderProps {
   pipelineStatus: PipelineStatusPayload;
   servingMeta: ServingMeta;
+  locale: Locale;
+  onChangeLocale: (next: Locale) => void;
   onOpenStatus: (triggerEl: HTMLButtonElement | null) => void;
 }
 
-const NAV_LINKS = [
-  { href: "#ledger", label: "City Ledger" },
-  { href: "#trapping", label: "Night Trapping" },
-  { href: "#washout", label: "Rain Washout" },
-  { href: "#signatures", label: "Signatures" },
-  { href: "#brief", label: "Safe Windows & Brief" },
-] as const;
-
-export function Header({ pipelineStatus, servingMeta, onOpenStatus }: HeaderProps) {
+export function Header({
+  pipelineStatus,
+  servingMeta,
+  locale,
+  onChangeLocale,
+  onOpenStatus,
+}: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const statusTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const t = MESSAGES[locale];
+
+  const navLinks = [
+    { href: "#ledger", label: t.nav.ledger },
+    { href: "#trapping", label: t.nav.trapping },
+    { href: "#washout", label: t.nav.washout },
+    { href: "#signatures", label: t.nav.signatures },
+    { href: "#brief", label: t.nav.brief },
+  ] as const;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -49,18 +60,18 @@ export function Header({ pipelineStatus, servingMeta, onOpenStatus }: HeaderProp
               <span className="font-editorial block text-xl font-semibold tracking-tight sm:text-2xl">
                 Indonesia Air Intelligence
               </span>
-              <span className="block text-xs text-[var(--ink-secondary)]">
-                Urban Air Quality &amp; Extreme Weather Observatory
-              </span>
+              <span className="block text-xs text-[var(--ink-secondary)]">{t.brandSubtitle}</span>
             </a>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <LanguageToggle locale={locale} onChangeLocale={onChangeLocale} />
+
             <button
               ref={statusTriggerRef}
               type="button"
               onClick={() => onOpenStatus(statusTriggerRef.current)}
-              className="control-outline flex min-h-[44px] items-center gap-2 rounded-sm px-3 py-2 text-left text-xs text-[var(--ink-primary)]"
+              className="control-outline flex min-h-[44px] items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs text-[var(--ink-primary)] sm:px-3"
             >
               <span
                 aria-hidden="true"
@@ -72,14 +83,13 @@ export function Header({ pipelineStatus, servingMeta, onOpenStatus }: HeaderProp
               <span className="font-telemetry hidden sm:inline">
                 {formatUtcToWib(pipelineStatus.last_run_utc)}
               </span>
-              <span className="sm:hidden">Status</span>
+              <span className="sm:hidden">{t.statusShort}</span>
               <span className="sr-only">
-                Open pipeline freshness and data quality lineage drawer. Serving mode:{" "}
-                {servingMeta.mode}.
+                {t.statusAriaPrefix} {t.servingModeAria}: {servingMeta.mode}.
               </span>
             </button>
 
-            <ThemeToggle />
+            <ThemeToggle locale={locale} />
 
             <button
               ref={menuTriggerRef}
@@ -89,17 +99,17 @@ export function Header({ pipelineStatus, servingMeta, onOpenStatus }: HeaderProp
               onClick={() => setMenuOpen((prev) => !prev)}
               className="control-outline min-h-[44px] min-w-[44px] rounded-sm px-3 py-2 text-xs font-medium text-[var(--ink-primary)] md:hidden"
             >
-              {menuOpen ? "Close" : "Menu"}
+              {menuOpen ? t.menuClose : t.menuOpen}
             </button>
           </div>
         </div>
 
         <nav
-          aria-label="Primary report sections"
+          aria-label={t.navAriaPrimary}
           className="mt-3 hidden items-center justify-between border-t border-[var(--border-subtle)] pt-2.5 md:flex"
         >
           <ul className="flex flex-wrap items-center gap-5 text-sm font-medium">
-            {NAV_LINKS.map((item) => (
+            {navLinks.map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
@@ -111,18 +121,19 @@ export function Header({ pipelineStatus, servingMeta, onOpenStatus }: HeaderProp
             ))}
           </ul>
           <p className="font-telemetry text-xs text-[var(--ink-secondary)]">
-            {pipelineStatus.window_start_date} to {pipelineStatus.window_end_date} (15 cities)
+            {pipelineStatus.window_start_date} {t.toWord} {pipelineStatus.window_end_date} (
+            {t.windowSuffixCities})
           </p>
         </nav>
 
         {menuOpen && (
           <nav
             id="mobile-nav-sheet"
-            aria-label="Mobile report sections"
+            aria-label={t.navAriaMobile}
             className="surface-panel mt-3 rounded-sm p-3 md:hidden"
           >
             <ul className="flex flex-col gap-1">
-              {NAV_LINKS.map((item) => (
+              {navLinks.map((item) => (
                 <li key={item.href}>
                   <a
                     href={item.href}
@@ -135,7 +146,8 @@ export function Header({ pipelineStatus, servingMeta, onOpenStatus }: HeaderProp
               ))}
             </ul>
             <p className="font-telemetry mt-2 border-t border-[var(--border-subtle)] px-3 pt-2 text-xs text-[var(--ink-secondary)]">
-              Window: {pipelineStatus.window_start_date} to {pipelineStatus.window_end_date}
+              {t.windowLabelMobile}: {pipelineStatus.window_start_date} {t.toWord}{" "}
+              {pipelineStatus.window_end_date}
             </p>
           </nav>
         )}

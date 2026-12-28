@@ -3,12 +3,14 @@
 import { useEffect, useRef } from "react";
 import type { PipelineStatusPayload, ServingMeta } from "@/lib/types";
 import { formatUtcToWib } from "@/lib/format";
+import { MESSAGES, type Locale } from "@/lib/i18n";
 
 interface PipelineDrawerProps {
   open: boolean;
   pipelineStatus: PipelineStatusPayload;
   servingMeta: ServingMeta;
   onClose: () => void;
+  locale?: Locale;
 }
 
 export function PipelineDrawer({
@@ -16,8 +18,10 @@ export function PipelineDrawer({
   pipelineStatus,
   servingMeta,
   onClose,
+  locale = "en",
 }: PipelineDrawerProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const t = MESSAGES[locale].drawer;
 
   useEffect(() => {
     if (!open) return;
@@ -51,11 +55,9 @@ export function PipelineDrawer({
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
           <div>
             <h2 id="pipeline-drawer-title" className="font-editorial text-2xl font-semibold">
-              Pipeline Health &amp; Data Lineage
+              {t.title}
             </h2>
-            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-              Medallion DuckDB + dbt-duckdb verification telemetry
-            </p>
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">{t.subtitle}</p>
           </div>
           <button
             ref={closeBtnRef}
@@ -63,13 +65,13 @@ export function PipelineDrawer({
             onClick={onClose}
             className="control-outline min-h-[44px] min-w-[44px] rounded-sm px-3 py-2 text-xs font-medium"
           >
-            Close
+            {t.close}
           </button>
         </div>
 
         <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="surface-panel rounded-sm p-3">
-            <dt className="text-xs text-[var(--ink-secondary)]">Last pipeline run</dt>
+            <dt className="text-xs text-[var(--ink-secondary)]">{t.lastRun}</dt>
             <dd className="font-telemetry mt-1 text-sm font-medium">
               {formatUtcToWib(pipelineStatus.last_run_utc)}
             </dd>
@@ -79,7 +81,7 @@ export function PipelineDrawer({
           </div>
 
           <div className="surface-panel rounded-sm p-3">
-            <dt className="text-xs text-[var(--ink-secondary)]">dbt quality gates</dt>
+            <dt className="text-xs text-[var(--ink-secondary)]">{t.dbtGates}</dt>
             <dd
               className="font-telemetry mt-1 text-sm font-semibold"
               style={{
@@ -91,55 +93,51 @@ export function PipelineDrawer({
                       : "var(--data-severe)",
               }}
             >
-              {pipelineStatus.dbt_tests_passed} / {pipelineStatus.dbt_tests_total} tests passed
+              {pipelineStatus.dbt_tests_passed} / {pipelineStatus.dbt_tests_total} {t.testsPassed}
             </dd>
             <dd className="font-telemetry text-xs text-[var(--ink-secondary)]">
-              Mode: {pipelineStatus.pipeline_mode} (sha {pipelineStatus.git_sha.slice(0, 7)})
+              {t.modePrefix}: {pipelineStatus.pipeline_mode} (sha{" "}
+              {pipelineStatus.git_sha.slice(0, 7)})
             </dd>
           </div>
 
           <div className="surface-panel rounded-sm p-3">
-            <dt className="text-xs text-[var(--ink-secondary)]">Hourly fact volume</dt>
+            <dt className="text-xs text-[var(--ink-secondary)]">{t.factVolume}</dt>
             <dd className="font-telemetry mt-1 text-sm font-medium">
-              {pipelineStatus.active_fact_row_count.toLocaleString("en-US")} active rows
+              {pipelineStatus.active_fact_row_count.toLocaleString("en-US")} {t.activeRows}
             </dd>
             <dd className="font-telemetry text-xs text-[var(--ink-secondary)]">
-              {pipelineStatus.fact_row_count.toLocaleString("en-US")} total with 7d rolling buffer
+              {pipelineStatus.fact_row_count.toLocaleString("en-US")} {t.totalRowsSuffix}
             </dd>
           </div>
 
           <div className="surface-panel rounded-sm p-3">
-            <dt className="text-xs text-[var(--ink-secondary)]">Weather source stitch</dt>
+            <dt className="text-xs text-[var(--ink-secondary)]">{t.weatherStitch}</dt>
             <dd className="font-telemetry mt-1 text-sm font-medium">
               {pipelineStatus.era5_coverage_pct.toFixed(1)}% ERA5 /{" "}
               {pipelineStatus.forecast_coverage_pct.toFixed(1)}% Forecast
             </dd>
             <dd className="font-telemetry text-xs text-[var(--ink-secondary)]">
-              Completeness: {pipelineStatus.overall_completeness_pct.toFixed(1)}%
+              {t.completeness}: {pipelineStatus.overall_completeness_pct.toFixed(1)}%
             </dd>
           </div>
         </dl>
 
         <div className="surface-panel mt-4 rounded-sm p-3.5 text-xs">
           <p className="font-semibold text-[var(--ink-primary)]">
-            Serving mode:{" "}
-            {servingMeta.mode === "live_data_branch"
-              ? "Live orphan data branch (ISR 1h)"
-              : "Bundled verified snapshot"}
+            {t.servingMode}:{" "}
+            {servingMeta.mode === "live_data_branch" ? t.modeLive : t.modeBundled}
           </p>
           {servingMeta.fallbackReason && (
             <p className="mt-1 text-[var(--ink-secondary)]">
-              Automatic fallback triggered: {servingMeta.fallbackReason}
+              {t.fallbackTriggered}: {servingMeta.fallbackReason}
             </p>
           )}
-          <p className="mt-1 text-[var(--ink-secondary)]">
-            Sources: Open-Meteo CAMS Air Quality API, ECMWF ERA5 Archive API, and Open-Meteo
-            Forecast API (bridging the 5-day ERA5 publication lag).
-          </p>
+          <p className="mt-1 text-[var(--ink-secondary)]">{t.sourcesText}</p>
         </div>
 
         <section className="mt-6">
-          <h3 className="font-editorial text-lg font-semibold">Per-city completeness</h3>
+          <h3 className="font-editorial text-lg font-semibold">{t.perCityTitle}</h3>
           <div className="mt-3 space-y-2.5">
             {pipelineStatus.city_completeness.map((city) => (
               <div
@@ -149,7 +147,7 @@ export function PipelineDrawer({
                 <div className="min-w-0">
                   <p className="font-medium text-[var(--ink-primary)]">{city.city_name}</p>
                   <p className="font-telemetry text-[var(--ink-secondary)]">
-                    {city.active_hourly_rows.toLocaleString("en-US")} hrs, ERA5{" "}
+                    {city.active_hourly_rows.toLocaleString("en-US")} {t.hrsLabel}, ERA5{" "}
                     {city.era5_coverage_pct.toFixed(1)}%
                   </p>
                 </div>
