@@ -306,6 +306,14 @@ export function SafeWindowsAndBriefSection({
               Indonesia Air Intelligence
             </p>
             <p className="mt-1 leading-relaxed">{t.footerDesc}</p>
+            <a
+              href="https://github.com/MTaufiqulhakim/indo-air-intelligence"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="control-outline mt-3 inline-flex min-h-[44px] items-center rounded-sm px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)]"
+            >
+              {t.footerRepoLink}
+            </a>
           </div>
         </div>
       </footer>

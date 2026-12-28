@@ -172,6 +172,7 @@ export interface Messages {
     evidencePrefix: string;
     methodologyTitle: string;
     footerDesc: string;
+    footerRepoLink: string;
   };
   drawer: {
     title: string;
@@ -388,6 +389,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       methodologyTitle: "Methodology & Data Caveats",
       footerDesc:
         "Built with Python (uv + httpx), DuckDB, dbt-duckdb, GitHub Actions, and Next.js. Open atmospheric and meteorological data provided by Open-Meteo (CAMS & ECMWF ERA5).",
+      footerRepoLink: "View ELT pipeline & source on GitHub",
     },
     drawer: {
       title: "Pipeline Health & Data Lineage",
@@ -603,6 +605,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       methodologyTitle: "Catatan Metodologi & Batasan Data",
       footerDesc:
         "Dibangun dengan Python (uv, httpx), DuckDB, dbt-duckdb, GitHub Actions, dan Next.js. Data terbuka kualitas udara dan cuaca bersumber dari Open-Meteo (CAMS & ECMWF ERA5).",
+      footerRepoLink: "Lihat pipeline ELT & kode di GitHub",
     },
     drawer: {
       title: "Status Pipeline & Kualitas Data",

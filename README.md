@@ -1,8 +1,10 @@
 # Indonesia Urban Air Quality & Extreme Weather Intelligence Platform
 
+**Live Observatory:** [indo-air-intelligence.vercel.app](https://indo-air-intelligence.vercel.app/) | **Repository:** [github.com/MTaufiqulhakim/indo-air-intelligence](https://github.com/MTaufiqulhakim/indo-air-intelligence)
+
 An automated, zero-cost Data Engineering and Data Analytics platform tracking hourly air quality (7 pollutants/AQI) and meteorology (7 weather variables) across 15 Indonesian urban, industrial, and coastal corridors over a rolling 180-day window.
 
-Instead of a static notebook or single-city AQI gauge, this repository pairs a production-style ELT pipeline (**Python `uv` + `httpx` + Medallion Bronze Parquet + DuckDB + `dbt-duckdb` Star Schema + 67 automated data quality tests + daily GitHub Actions**) with an editorial, high-contrast **Next.js** web observatory deployed free on **Vercel**.
+Instead of a static notebook or single-city AQI gauge, this repository pairs a production-style ELT pipeline (**Python `uv` + `httpx` + Medallion Bronze Parquet + DuckDB + `dbt-duckdb` Star Schema + 67 automated data quality tests + daily GitHub Actions**) with a bilingual (**EN | ID**), WCAG AA editorial **Next.js** web observatory deployed free on **Vercel**.
 
 ---
 
@@ -99,7 +101,7 @@ Open `http://localhost:3000`. The app reads `web/public/data/*.json` automatical
 2. Import the repository into Vercel with Root Directory set to `web`.
 3. Add one optional environment variable in Vercel:
    ```text
-   DATA_BRANCH_BASE_URL=https://raw.githubusercontent.com/<your-username>/<your-repo>/data/marts
+   DATA_BRANCH_BASE_URL=https://raw.githubusercontent.com/MTaufiqulhakim/indo-air-intelligence/data/marts
    ```
    Next.js revalidates live JSON marts every hour (ISR `revalidate = 3600`) and automatically falls back to the verified bundled snapshot in `web/public/data/` if GitHub raw CDN is unreachable.
 
