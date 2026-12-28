@@ -6,9 +6,10 @@ import { DashboardClient } from "../DashboardClient";
 
 const LOCAL_DATA_DIR = path.resolve(process.cwd(), "public", "data");
 
-describe("Bilingual EN / ID switcher", () => {
-  it("switches UI, dynamic Executive Brief, and Pipeline Drawer cleanly between EN and ID with zero em dashes", async () => {
+describe("Bilingual EN / ID switcher and theme labels", () => {
+  it("switches UI, dynamic Executive Brief, Pipeline Drawer, and theme button labels cleanly", async () => {
     localStorage.clear();
+    document.documentElement.removeAttribute("data-theme");
     const bundle = await loadDashboardBundle({ localDir: LOCAL_DATA_DIR });
     const { container } = render(<DashboardClient bundle={bundle} />);
 
@@ -18,6 +19,14 @@ describe("Bilingual EN / ID switcher", () => {
     expect(enRadio).toHaveAttribute("aria-checked", "true");
     expect(idRadio).toHaveAttribute("aria-checked", "false");
 
+    // English theme toggle reads exact "Dark" in light mode and "Light" in dark mode
+    const themeBtn = screen.getByRole("button", { name: /Switch to dark theme/i });
+    expect(themeBtn.textContent).toBe("Dark");
+    fireEvent.click(themeBtn);
+    expect(themeBtn.textContent).toBe("Light");
+    fireEvent.click(themeBtn);
+    expect(themeBtn.textContent).toBe("Dark");
+
     // Switch to Bahasa Indonesia
     fireEvent.click(idRadio);
 
@@ -26,25 +35,34 @@ describe("Bilingual EN / ID switcher", () => {
     expect(document.documentElement.lang).toBe("id");
     expect(localStorage.getItem("iai-locale")).toBe("id");
 
-    // Nav, H1 lead headline (real Gold numbers), and section headings translate cleanly
+    // Indonesian theme toggle reads exact "Gelap" in light mode and "Terang" in dark mode
+    expect(themeBtn.textContent).toBe("Gelap");
+    fireEvent.click(themeBtn);
+    expect(themeBtn.textContent).toBe("Terang");
+    fireEvent.click(themeBtn);
+    expect(themeBtn.textContent).toBe("Gelap");
+
+    // Natural Indonesian navigation, H1 lead headline, Executive Brief, and Pipeline Drawer
     expect(screen.getByRole("link", { name: "Daftar Kota" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Jebakan Malam" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Bilasan Hujan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Polusi Malam Hari" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dampak Hujan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sumber Emisi" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Jam Aman & Kebijakan" })).toBeInTheDocument();
 
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toContain(bundle.overview.cities[0].city_name);
-    expect(h1.textContent).toContain("ambang harian WHO");
+    expect(h1.textContent).toContain("batas harian WHO");
 
     expect(
-      screen.getByRole("heading", { name: /Ringkasan Eksekutif: Aksi Operasional & Kebijakan/i }),
+      screen.getByRole("heading", { name: /Ringkasan Eksekutif & Rekomendasi Aksi/i }),
     ).toBeInTheDocument();
 
     // Zero em dashes anywhere in Bahasa Indonesia rendered DOM (antislop R-02)
     expect(container.textContent).not.toContain("—");
 
-    // Pipeline drawer also renders in Bahasa Indonesia
-    fireEvent.click(screen.getByRole("button", { name: /Buka panel kesegaran pipeline/i }));
-    expect(screen.getByRole("dialog")).toHaveTextContent(/Kesehatan Pipeline & Lineage Data/i);
+    // Pipeline drawer renders in natural Bahasa Indonesia
+    fireEvent.click(screen.getByRole("button", { name: /Buka panel status pipeline/i }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Status Pipeline & Kualitas Data/i);
     fireEvent.keyDown(window, { key: "Escape" });
 
     // Keyboard ArrowLeft switches back to English
