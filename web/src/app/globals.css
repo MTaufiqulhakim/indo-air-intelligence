@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  --font-serif: "Newsreader Variable";
+  --font-sans: "IBM Plex Sans";
+  --font-mono: "IBM Plex Mono";
   --bg-canvas: #f7f4ee;
   --bg-surface: #efeae0;
   --bg-plot: #ffffff;
