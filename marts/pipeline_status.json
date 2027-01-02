@@ -1,0 +1,137 @@
+{
+  "active_fact_row_count": 64579,
+  "city_completeness": [
+    {
+      "active_hourly_rows": 4306,
+      "city_id": "balikpapan",
+      "city_name": "Balikpapan",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "bandung",
+      "city_name": "Bandung",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "bekasi",
+      "city_name": "Bekasi",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "cilegon",
+      "city_name": "Cilegon",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4306,
+      "city_id": "denpasar",
+      "city_name": "Denpasar",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "jakarta",
+      "city_name": "Jakarta",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "karawang",
+      "city_name": "Karawang",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4306,
+      "city_id": "makassar",
+      "city_name": "Makassar",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4306,
+      "city_id": "manado",
+      "city_name": "Manado",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "medan",
+      "city_name": "Medan",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "palembang",
+      "city_name": "Palembang",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "semarang",
+      "city_name": "Semarang",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "surabaya",
+      "city_name": "Surabaya",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "tangerang",
+      "city_name": "Tangerang",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    },
+    {
+      "active_hourly_rows": 4305,
+      "city_id": "yogyakarta",
+      "city_name": "Yogyakarta",
+      "data_completeness_pct": 100.0,
+      "era5_coverage_pct": 97.7,
+      "latest_observed_utc": "2027-01-02T01:00:00Z"
+    }
+  ],
+  "city_count": 15,
+  "dbt_tests_passed": 67,
+  "dbt_tests_total": 67,
+  "era5_coverage_pct": 97.7,
+  "fact_row_count": 68025,
+  "forecast_coverage_pct": 2.3,
+  "git_sha": "d075eecf7ac08df63f6213e8076568ead133ace9",
+  "last_run_utc": "2027-01-02T02:24:54Z",
+  "overall_completeness_pct": 100.0,
+  "pipeline_mode": "incremental",
+  "window_end_date": "2027-01-02",
+  "window_start_date": "2026-07-07"
+}

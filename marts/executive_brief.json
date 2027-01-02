@@ -1,0 +1,49 @@
+{
+  "anchored_metrics": [
+    {
+      "context": "Karawang (100% days above WHO 15 ug/m3, longest streak 180 days)",
+      "label": "Highest 180-day PM2.5 average",
+      "value": "88.9 ug/m3"
+    },
+    {
+      "context": "Karawang night 22:00-06:00 vs daytime (2.00x ratio)",
+      "label": "Strongest overnight trapping delta",
+      "value": "+66.6 ug/m3"
+    },
+    {
+      "context": "Denpasar (28% days above WHO guideline, vs national average 47.5 ug/m3)",
+      "label": "Cleanest observed corridor",
+      "value": "13.2 ug/m3"
+    }
+  ],
+  "caveats": [
+    "Air quality readings come from the Open-Meteo CAMS global atmospheric composition model (~40 km grid resolution). Values represent urban-corridor background levels rather than single roadside micro-sensors. Closely adjacent corridors (Bekasi and Jakarta) resolve to the same CAMS grid cell and therefore share identical modeled pollutant curves.",
+    "ECMWF ERA5 reanalysis weather carries an operational publication lag of roughly 5 days. Recent days are bridged with Open-Meteo Forecast actuals and overwritten automatically in Silver once ERA5 publishes.",
+    "All diurnal windows and daily aggregates use each city's local wall-clock timezone (WIB UTC+7 for Java/Sumatra cities; WITA UTC+8 for Denpasar, Makassar, Balikpapan, and Manado)."
+  ],
+  "generated_at_utc": "2027-01-02T02:24:54Z",
+  "lead_headline": "Karawang exceeded the WHO daily PM2.5 threshold on 100% of observed days, averaging 88.9 ug/m3",
+  "lead_summary": "Across 15 Indonesian urban and industrial corridors from 2026-07-07 to 2027-01-02, hourly CAMS air quality and ERA5 meteorology show 12 of 15 cities breaching the WHO 24-hour guideline (15 ug/m3) on at least half of all days. Overnight particulate buildup (22:00 to 06:00 local time) exceeds daytime levels in 11 of 15 cities, led by Karawang at +66.6 ug/m3 overnight.",
+  "recommendations": [
+    {
+      "action": "Schedule outdoor runs and cycling during each city's lowest-PM2.5 daytime window rather than early pre-dawn hours. In Karawang, the cleanest 3-hour daytime window is 14:00-17:00 (37.0 ug/m3 mean); avoid unprotected outdoor exertion during 22:00-06:00 when boundary-layer wind speeds fall.",
+      "audience": "Commuters & Daily Exercise",
+      "evidence": "Night-time PM2.5 exceeds daytime averages in 11 of 15 tracked cities; Karawang averages 133.3 ug/m3 overnight vs 66.7 ug/m3 during daytime.",
+      "title": "Shift outdoor exercise away from nocturnal inversion windows"
+    },
+    {
+      "action": "Dispatch high-exertion outdoor crews (construction, road maintenance, last-mile delivery) into each city's cleanest daytime slot, and do not rely on light showers alone to clear street-level haze. Use real hourly PM2.5 rather than rainfall forecasts alone when issuing N95 respirator guidance.",
+      "audience": "Outdoor Workers & Logistics",
+      "evidence": "Across all 15 cities, heavy rain onset events (n=22) reach a median PM2.5 change of -13.0% at t+3h relative to the 3-hour pre-rain dry baseline.",
+      "title": "Align field crew schedules with hourly dispersion windows"
+    },
+    {
+      "action": "Split abatement policy by emission signature instead of applying uniform traffic bans. Target continuous industrial stack monitoring and sulfur controls in Bekasi, Jakarta, Cilegon, while prioritizing rush-hour transit electrification and freight timing in Karawang, Bandung, Surabaya.",
+      "audience": "Municipal & Environmental Policy",
+      "evidence": "Signature segmentation identifies 4 Industrial-Persistent and 4 Transport-Dominated cities; Bekasi and Jakarta tie for the highest median SO2 at 48.1 ug/m3.",
+      "title": "Match emissions enforcement to city signature archetypes"
+    }
+  ],
+  "window_end_date": "2027-01-02",
+  "window_start_date": "2026-07-07"
+}
